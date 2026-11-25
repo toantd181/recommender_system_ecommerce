@@ -262,6 +262,91 @@
   \end{tabular}
 \end{frame}
 
+% ================================================================ detail: guest
+\begin{frame}{Guest: session-based recommendation}
+  \centering
+  \begin{tikzpicture}[font=\scriptsize, box/.style={draw=accent, rounded corners=3pt, fill=accent!6, align=center,
+      minimum height=10mm, text width=29mm}, arr/.style={-{Stealth[length=1.8mm]}, accent, thick}]
+    \node[box] (a) {Views trong session\\A $\to$ B $\to$ C};
+    \node[box, right=6mm of a] (b) {Candidates\\co-visitation (30) + Item2Vec (30)\\+ revisits (10)};
+    \node[box, right=6mm of b] (c) {LightGBM re-ranker\\LambdaRank, 14 features};
+    \node[box, right=6mm of c] (d) {Top-10\\kế tiếp trong session};
+    \foreach \x/\y in {a/b,b/c,c/d} \draw[arr] (\x) -- (\y);
+  \end{tikzpicture}
+  \vspace{0.4em}
+
+  \raggedright\footnotesize
+  \begin{itemize}\setlength{\itemsep}{0.25em}
+    \item Co-visitation: đếm các cặp item xuất hiện cách nhau không quá 3 bước trong cùng session, session gần đây
+          được tính nặng hơn. Candidate được chấm bằng tổng count từ 3 item xem gần nhất, giảm dần 0,7 mỗi bước.
+    \item Item2Vec: Word2Vec 64 chiều học trên các chuỗi session, chèn thêm token category và brand sau mỗi item.
+          Query là tổng vector của 5 item gần nhất, rồi lấy các item gần nhất theo cosine.
+    \item LightGBM re-ranker: học trên các session của validation week (72.552 queries), label là item được xem tiếp theo
+          thật sự. Features gồm hạng và điểm của từng candidate, steps\_back, revisit, same\_cat, same\_brand, price\_ratio,
+          log\_pop, cart\_rate.
+    \item Kết quả: HitRate@10 0,345 so với 0,262 của co-visitation. Chỉ 52,7\% item kế tiếp nằm trong candidates,
+          đó là trần của mọi re-ranker; 14\% item kế tiếp là item đã xem trước đó nên có row “Xem lại”.
+  \end{itemize}
+\end{frame}
+
+% ================================================================ detail: new member
+\begin{frame}{New member: content-based recommendation}
+  \centering
+  \begin{tikzpicture}[font=\scriptsize, box/.style={draw=accent, rounded corners=3pt, fill=accent!6, align=center,
+      minimum height=10mm, text width=29mm}, arr/.style={-{Stealth[length=1.8mm]}, accent, thick}]
+    \node[box] (a) {Tín hiệu\\favourite categories hoặc items vừa view};
+    \node[box, right=6mm of a] (b) {Item vector\\one-hot category | brand | price bucket};
+    \node[box, right=6mm of b] (c) {User profile\\tổng vector các item, L2-normalise};
+    \node[box, right=6mm of c] (d) {Score\\cosine + $\beta \cdot$ popularity};
+    \foreach \x/\y in {a/b,b/c,c/d} \draw[arr] (\x) -- (\y);
+  \end{tikzpicture}
+  \vspace{0.4em}
+
+  \raggedright\footnotesize
+  \begin{itemize}\setlength{\itemsep}{0.25em}
+    \item Item vector: ghép ba khối one-hot là category\_id, brand (trọng số 1,0) và price bucket (10 bins theo log price,
+          trọng số 0,5), rồi chuẩn hoá L2. Không dùng category\_code vì thiếu 32\%.
+    \item User profile: new member chưa có history nên dựng từ best sellers của các favourite categories lúc đăng ký,
+          hoặc từ các item vừa view trong session. User đã có history thì dùng tổng có trọng số (view 1, cart 3, purchase 5)
+          và giảm dần theo thời gian (half-life 7 ngày).
+    \item Score = cosine(profile, item) + $\beta \cdot$ popularity prior, $\beta = 1$. Prior giúp profile mỏng vẫn ra
+          item phổ biến hợp lý; candidates là 5.000 item hot nhất 7 ngày.
+    \item Trong demo, mỗi favourite category được xếp riêng rồi xen kẽ, để category lớn không chiếm hết 10 slot.
+          Chưa có tín hiệu nào thì dùng trending 7 ngày.
+    \item Kết quả: content-based đạt HitRate@10 0,234 trên toàn bộ user test (toàn bộ tháng 11), so với 0,188 của popular by category. User chưa có history
+          mà đã có view thì session-based đạt 0,379 so với 0,185 của trending (chỉ tính sản phẩm mới, sample 5\%).
+  \end{itemize}
+\end{frame}
+
+% ================================================================ detail: returning member
+\begin{frame}{Returning member: ALS + content-based + trending}
+  \centering
+  \begin{tikzpicture}[font=\scriptsize, box/.style={draw=accent, rounded corners=3pt, fill=accent!6, align=center,
+      minimum height=7mm, text width=26mm}, arr/.style={-{Stealth[length=1.8mm]}, accent, thick}]
+    \node[box, text width=24mm, minimum height=22mm] (h) {History\\view / cart / purchase};
+    \node[box, right=8mm of h, yshift=7.5mm] (als) {ALS};
+    \node[box, right=8mm of h] (cb) {Content-based};
+    \node[box, right=8mm of h, yshift=-7.5mm] (tr) {Trending 7 ngày};
+    \node[box, right=8mm of cb, text width=33mm, minimum height=22mm] (f) {Rank fusion\\$\sum_m w_m / (10 + \mathrm{rank}_m)$};
+    \node[box, right=8mm of f, text width=17mm, minimum height=22mm] (o) {Top-10};
+    \foreach \x in {als,cb,tr} {\draw[arr] (h.east |- \x) -- (\x); \draw[arr] (\x) -- (f.west |- \x);}
+    \draw[arr] (f) -- (o);
+  \end{tikzpicture}
+  \vspace{0.3em}
+
+  \raggedright\footnotesize
+  \begin{itemize}\setlength{\itemsep}{0.2em}
+    \item ALS (implicit): rating = log(1 + min(tổng view, 3) + cart/purchase), view 1 · cart 3 · purchase 5, giảm dần
+          theo thời gian (half-life 7 ngày). 128 factors, regularization 0,2, $\alpha = 20$ trên ma trận user $\times$ item thưa.
+    \item Rank fusion: mỗi module đóng góp top 50, điểm của item là tổng $w_m / (10 + \mathrm{rank}_m)$. Ví dụ item đứng hạng
+          5 ở ALS, hạng 5 ở content và hạng 12 ở trending có điểm $1/15 + 1/15 + 1/22 \approx 0{,}179$.
+    \item Router chọn module theo số events, chọn trên validation week: 1–4 events dùng ALS + trending,
+          $\ge$5 events dùng ALS + content + trending.
+    \item Kết quả trên toàn bộ tháng 11: HitRate@10 0,309 (nhóm $\ge$5 events) và 0,242 (nhóm 1–4 events), so với 0,190
+          và 0,165 của popular by category.
+  \end{itemize}
+\end{frame}
+
 % ================================================================ 6
 \begin{frame}{Phương pháp đánh giá}
   \centering
