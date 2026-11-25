@@ -192,7 +192,7 @@
   \vspace{0.3em}
   \begin{itemize}
     \setlength{\itemsep}{0.45em}
-    \item Đo tỉ lệ user chưa có history ở test week (34\%), từ đó xây module riêng cho user mới
+    \item Đo tỉ lệ user chưa có history ở test week (33\%), từ đó xây module riêng cho user mới
           (session-based, content-based).
     \item Kiểm tra mức độ thưa của purchase (chỉ 11,8\% user có purchase), nên chọn positive label là
           cart + purchase.
@@ -288,10 +288,10 @@
             area legend, legend cell align=left,
             legend style={font=\tiny, at={(0.5,-0.2)}, anchor=north, legend columns=2, draw=none, column sep=4pt},
             enlarge y limits=0.18, axis x line*=bottom, axis y line*=left, xmajorgrids, grid style={muted!30}]
-          \addplot[fill=muted, draw=none] coordinates {(0.187,all) (0.189,heavy) (0.174,light) (0.188,unseen)};
-          \addplot[fill=accentlight, draw=none] coordinates {(0.253,all) (0.299,heavy) (0.221,light) (0.188,unseen)};
-          \addplot[fill=accent!70, draw=none] coordinates {(0.259,all) (0.309,heavy) (0.226,light) (0.188,unseen)};
-          \addplot[fill=accent, draw=none] coordinates {(0.257,all) (0.302,heavy) (0.246,light) (0.188,unseen)};
+          \addplot[fill=muted, draw=none] coordinates {(0.188,all) (0.190,heavy) (0.165,light) (0.192,unseen)};
+          \addplot[fill=accentlight, draw=none] coordinates {(0.254,all) (0.302,heavy) (0.197,light) (0.192,unseen)};
+          \addplot[fill=accent!70, draw=none] coordinates {(0.262,all) (0.313,heavy) (0.215,light) (0.192,unseen)};
+          \addplot[fill=accent, draw=none] coordinates {(0.263,all) (0.309,heavy) (0.242,light) (0.192,unseen)};
           \legend{Popular by category, ALS, Router, Router (re-chosen)}
         \end{axis}
       \end{tikzpicture}
@@ -301,15 +301,17 @@
 % ================================================================ 8
 \begin{frame}{Kết quả: logged-in users}
   \centering
-  \num{0,259}{Router · HitRate@10\\{\scriptsize CI [0,251; 0,268]}}\hfill
-  \num{+0,072}{so với popular by category (0,187)\\{\scriptsize $p<0{,}001$}}\hfill
-  \num{+0,006}{so với ALS alone (0,253)\\{\scriptsize $p<0{,}001$}}\hfill
-  \num{10.101}{test users\\{\scriptsize có cart / purchase}}
-  \vspace{1.4em}
+  {\small Train trên toàn bộ dữ liệu tháng 11 (67,5 triệu events), đánh giá trên test week 24–30/11\par}
+  \vspace{0.8em}
+  \num{0,263}{Router · HitRate@10\\{\scriptsize CI [0,261; 0,265]}}\hfill
+  \num{+0,076}{so với popular by category (0,188)\\{\scriptsize $p<0{,}001$}}\hfill
+  \num{+0,009}{so với ALS alone (0,254)\\{\scriptsize $p<0{,}001$}}\hfill
+  \num{203.462}{test users\\{\scriptsize có cart / purchase}}
+  \vspace{1.2em}
   \begin{itemize}
-    \item Group $\ge$5 events hưởng lợi nhiều nhất: 0,309 so với 0,189 của baseline.
-    \item Group no history (34\%): router không có gì để personalise $\to$ trending, 0,188.
-    \item Fusion ALS + content chỉ thêm +0,006 so với ALS: ALS là phần chính.
+    \item Group $\ge$5 events hưởng lợi nhiều nhất: 0,309 so với 0,190 của baseline.
+    \item Group no history (33\%): router không có gì để personalise $\to$ trending, 0,192.
+    \item Router chỉ hơn ALS alone 0,009: ALS là phần chính.
   \end{itemize}
 \end{frame}
 
@@ -320,8 +322,8 @@
       \textbf{Câu hỏi:} model gợi ý được thứ mới, hay chỉ nhắc lại những gì user đã xem?
       \begin{itemize}\small
         \item Nhóm bỏ các sản phẩm user đã tương tác trước test week khỏi cả đáp án lẫn danh sách gợi ý.
-        \item Chỉ 20\% đáp án là sản phẩm cũ, nhưng tới \hl{58\%} lần Router đoán đúng lại là sản phẩm cũ.
-        \item Chỉ tính sản phẩm mới thì Router gần như ngang trending (+0,001, $p=0{,}39$).
+        \item Trên mẫu 5\%, chỉ 20\% đáp án là sản phẩm cũ, nhưng tới \hl{58\%} lần Router đoán đúng lại là sản phẩm cũ.
+        \item Chỉ tính sản phẩm mới thì router cũ chỉ hơn trending 0,004 (0,157 so với 0,153).
         \item Nên nhóm chọn lại module cho từng group trên validation: trộn ALS + content + trending, tỉ lệ 1:1:1.
       \end{itemize}
     \column{0.45\textwidth}
@@ -330,15 +332,15 @@
         \toprule
         HitRate@10 & Standard & New only\\
         \midrule
-        \textbf{Router (re-chosen)} & 0,257 & \textbf{0,171}\\
-        Router (old) & 0,259 & 0,155\\
-        7-day trending & 0,172 & 0,153\\
+        \textbf{Router (re-chosen)} & 0,263 & \textbf{0,175}\\
+        Router (old) & 0,262 & 0,157\\
+        7-day trending & 0,173 & 0,153\\
         \bottomrule
       \end{tabular}
       \vspace{0.8em}
 
-      {\small Với sản phẩm mới, router chọn lại hơn router cũ 0,016 và hơn trending 0,017 ($p<0{,}001$).
-      Còn khi tính như bình thường thì gần như không đổi ($-0{,}002$, $p=0{,}79$).\par}
+      {\small Với sản phẩm mới (168.370 users), router chọn lại hơn router cũ 0,018 và hơn trending 0,022 ($p<0{,}001$).
+      Còn khi tính như bình thường thì gần như không đổi (+0,001).\par}
       \vspace{0.4em}
       {\small\color{accent}$\Rightarrow$ Demo đang dùng router chọn lại.\par}
   \end{columns}
@@ -354,7 +356,7 @@
               $\to$ +35\% HitRate@10 cho Item2Vec.
         \item LightGBM re-ranker (LambdaRank) re-rank candidates của hai models: rank, similarity,
               price, popularity, cart rate.
-        \item 89.460 queries từ 20.000 test sessions.
+        \item 89.460 queries từ 20.000 test sessions (sample 5\% users).
       \end{itemize}
     \column{0.48\textwidth}
       \begin{tikzpicture}
@@ -372,8 +374,8 @@
       \end{tikzpicture}
       {\scriptsize LightGBM hơn co-visitation +0,083 [+0,080; +0,086]. Trần candidate recall: 0,527.\par}
       \vspace{0.4em}
-      {\small First-visit sessions (guest, 16\% sessions): LightGBM 0,353, co-visitation 0,277
-      $\Rightarrow$ không cần user history.\par}
+      {\scriptsize Guest = first-visit session (user\_id chưa từng xuất hiện trước đó, vì dữ liệu không có login flag), chiếm
+      16\% sessions: LightGBM 0,353, co-visitation 0,277 $\Rightarrow$ không cần user history.\par}
   \end{columns}
 \end{frame}
 
@@ -469,10 +471,10 @@
 % ================================================================ 15
 \begin{frame}{Limitations}
   \begin{itemize}
-    \item Offline evaluation, một test week, sample 5\% users; không phải A/B test. Mọi item chưa tương tác
+    \item Offline evaluation, một test week, không phải A/B test. Logged-in users đánh giá trên toàn bộ tháng 11; guest, cart và no-history dùng sample 5\% users. Mọi item chưa tương tác
           bị coi là “irrelevant”, nên absolute scores thấp hơn thực tế.
     \item Popularity bias: $\sim$90\% recommendations nằm trong top 1\% products, catalog coverage $\approx$ 2,6\%.
-    \item Lợi thế của group có history phần lớn đến từ re-recommending; trên new products chỉ còn +0,017 so với trending.
+    \item Lợi thế của group có history phần lớn đến từ re-recommending; trên new products chỉ còn +0,022 so với trending.
     \item Users with no history: kết quả “new products only” dựa trên 672 users, đo tại một thời điểm
           (first add-to-cart).
     \item Dữ liệu không có login flag: “guest” là trường suy ra (first visit), không phải label thật.
@@ -489,7 +491,7 @@
       \begin{itemize}
         \item Mỗi module vượt strongest baseline của nó, statistically significant:
           \begin{itemize}
-            \item Members: 0,257 so với 0,187 (+38\%)
+            \item Members: 0,263 so với 0,188 (+40\%)
             \item Guests: 0,345 so với 0,262 (+32\%)
             \item Bought together: 0,308 so với 0,247 (+25\%)
             \item No history, có session: 0,379 so với 0,185
