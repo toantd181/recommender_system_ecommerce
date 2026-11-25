@@ -141,7 +141,6 @@
     \item REES46 eCommerce behavior data (Kaggle): event log của một online store đa ngành, tháng 10–11/2019
           (42,4 triệu + 67,5 triệu events, 14,7 GB CSV).
     \item Mỗi dòng là một event của một user: view, cart hoặc purchase một product, gồm 9 fields.
-    \item Chúng tôi train và đánh giá chủ yếu trên tháng 11.
   \end{itemize}
   \vspace{0.2em}
   Ví dụ thật: một session của user \texttt{553376623} ngày 8/11/2019.
@@ -163,11 +162,6 @@
     12:15:58 & view & 1004249 & 2053…2655 & electronics.smartphone & apple & 739,79 & 553376623 & 00065ec1-…\\
     \bottomrule
   \end{tabular}}
-  \vspace{0.4em}
-
-  \raggedright\small
-  Đọc session này: view 3 chiếc iPhone, cart chiếc rẻ nhất (739,79) rồi purchase, trong 2,5 phút.
-  Dữ liệu không có login flag, tên hay ảnh sản phẩm.
 \end{frame}
 
 % ================================================================ 3b
