@@ -1,6 +1,7 @@
 """Collect the headline test-week numbers into results/summary.json for the demo's 'Đánh giá' tab.
 
-Reads results/router.txt (stage-2 tables + CIs), results/ltr_session.json, results/experiments.json.
+Reads results/router.txt (stage-2 tables + CIs), results/ltr_session.json, results/experiments.json and,
+if present, results/new_items.json.
     .venv/bin/python src/make_summary.py
 """
 import json
@@ -42,6 +43,8 @@ def main() -> None:
         "fbt": exp["test_fbt"]["hit@10"],
         "routing": json.loads((R / "router.json").read_text())["routing"],
     }
+    if (R / "new_items.json").exists():  # 'new products only' protocol (src/run_new_items.py)
+        summary["new_items"] = json.loads((R / "new_items.json").read_text())
     (R / "summary.json").write_text(json.dumps(summary, indent=1, ensure_ascii=False))
     print("saved", R / "summary.json")
     print(json.dumps(router["ci"], indent=1)[:500])

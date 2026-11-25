@@ -94,10 +94,43 @@ gộp vào chú thích, thanh bên thu gọn mặc định, theme + phông Be Vi
   61 tài khoản, xem nhanh, tìm kiếm).
 - Kiểm tra thủ công trên Chrome ở theme sáng và tối.
 
-## 6. Hạn chế còn lại và việc nên làm tiếp
+## 6. Đánh giá bổ sung: chỉ tính sản phẩm mới
 
-1. **Thêm chỉ số "chỉ sản phẩm mới"**: nhãn test gồm cả sản phẩm đã tương tác nên mô hình được thưởng khi gợi ý lại;
-   báo cáo thêm chỉ số chỉ tính sản phẩm mới để kết quả thuyết phục hơn.
+Nhãn test gồm cả sản phẩm người dùng đã tương tác trước tuần test, nên mô hình được thưởng khi gợi ý lại. Giao thức mới
+(`evalkit.new_only`, `evaluate(..., only_new=True)`): bỏ các sản phẩm đó khỏi **nhãn** và khỏi **danh sách gợi ý** (mỗi mô hình
+được xin thêm 100 sản phẩm để bù chỗ trống); người dùng chỉ mua lại sản phẩm cũ bị loại; người chưa có lịch sử giữ nguyên.
+
+`src/run_new_items.py` dựng lại các mô hình test với cấu hình đã chọn trên validation (`results/router.json`), **không chọn
+gì trên tuần test**, chấm cả hai giao thức → `results/new_items.{txt,json}`. Giao thức tiêu chuẩn tái tạo đúng
+`results/router.txt` (Router 0,2589 so với 0,2590; ALS có ngẫu nhiên nhỏ giữa các lần chạy).
+
+- 19,7% cặp (người dùng, sản phẩm) dương ở tuần test là sản phẩm đã biết; 16,6% người dùng chỉ mua lại sản phẩm cũ.
+- **58,4% gợi ý đúng trong top-10 của Router là sản phẩm người dùng đã tương tác.**
+
+| HitRate@10 | Tiêu chuẩn (10.101 người) | Chỉ sản phẩm mới (8.429 người) |
+|---|---|---|
+| Router | 0,259 | 0,155 |
+| ALS | 0,253 | 0,146 |
+| ContentBased | 0,233 | 0,152 |
+| PopularByCategory | 0,187 | 0,134 |
+| PopularRecent (thịnh hành 7 ngày) | 0,172 | 0,153 |
+
+| Router − … (hit@10, bootstrap ghép cặp) | Tiêu chuẩn | Chỉ sản phẩm mới |
+|---|---|---|
+| PopularRecent | +0,087 [+0,079; +0,095] | **+0,001 [−0,006; +0,008], p = 0,39** |
+| PopularByCategory | +0,072 [+0,065; +0,079] | +0,020 [+0,015; +0,026] |
+| ALS | +0,006 [+0,003; +0,009] | +0,009 [+0,006; +0,012] |
+
+**Kết luận**: phần lớn lợi thế của Router đến từ việc gợi ý lại sản phẩm đã biết. Với sản phẩm mới, Router **không hơn
+thịnh hành 7 ngày một cách có ý nghĩa**; vẫn hơn phổ biến theo danh mục. Theo nhóm: *nhiều lịch sử* Router 0,131 > thịnh hành
+0,125; *ít lịch sử* thịnh hành 0,148 > Router 0,137. Bộ định tuyến được chọn trên validation theo giao thức tiêu chuẩn
+(và ALS được chọn với `filter_seen: null`, tức cố ý gợi ý lại) – chọn lại trên validation theo giao thức này là bước tiếp theo.
+
+Trang **Đánh giá** của demo có mục "Chỉ tính sản phẩm mới" hiển thị các số liệu trên (đọc từ `results/summary.json`).
+
+## 7. Hạn chế còn lại và việc nên làm tiếp
+
+1. **Chọn lại mô-đun và cấu hình ALS theo giao thức "chỉ sản phẩm mới"** (trên validation), rồi test một lần.
 2. **Cá nhân hoá nhóm chưa có lịch sử (34%)**: dùng tín hiệu trong phiên (mô hình theo phiên đạt 0,345 trên phiên khách)
    thay cho "thịnh hành"; cần điều chỉnh giao thức đánh giá.
 3. **Thiên lệch phổ biến**: thử xếp lại có đa dạng (MMR), báo cáo đánh đổi độ chính xác – độ phủ – độ mới.
@@ -105,7 +138,7 @@ gộp vào chú thích, thanh bên thu gọn mặc định, theme + phông Be Vi
 5. **Trần candidate recall 0,527** của bộ xếp hạng lại theo phiên: cải thiện bước sinh ứng viên.
 6. Demo: chế độ thuyết trình theo kịch bản; phông tải từ Google Fonts (không có mạng thì dùng phông mặc định).
 
-## 7. Danh sách commit
+## 8. Danh sách commit
 
 | Commit | Nội dung |
 |---|---|

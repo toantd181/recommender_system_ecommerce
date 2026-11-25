@@ -730,6 +730,51 @@ def ci_bars(rows, best: str, height: int = 230):
     st.altair_chart((bars + whisk + text).properties(height=height), width="stretch")
 
 
+def new_items_section(ni: dict):
+    """'New products only' protocol (src/run_new_items.py): does the gain survive once re-recommending
+    products the user already interacted with no longer counts?"""
+    std, new = ni["protocols"]["all"], ni["protocols"]["new"]
+    section("Chỉ tính sản phẩm mới", "kiểm tra độ bền của kết quả",
+            "Bỏ khỏi nhãn test và khỏi danh sách gợi ý mọi sản phẩm người dùng đã tương tác trước tuần test "
+            "(danh sách được bù từ phía dưới). Người dùng chỉ mua lại sản phẩm cũ bị loại; người chưa có lịch sử giữ nguyên.")
+    d_pr, d_pc = new["Router-PopularRecent"], new["Router-PopularByCategory"]
+    m1, m2, m3 = st.columns(3)
+    m1.metric("Nhãn test là sản phẩm đã biết", f"{ni['positives_seen_share']:.0%}",
+              f"{ni['users_only_seen_share']:.0%} người dùng chỉ mua lại sản phẩm cũ", delta_color="off", delta_arrow="off", border=True)
+    m2.metric("Gợi ý đúng của Router là sản phẩm đã biết", f"{ni['router_hits_seen_share']:.0%}",
+              "phần lớn lợi thế đến từ gợi ý lại", delta_color="off", delta_arrow="off", border=True)
+    sig = d_pr[3] < 0.05
+    m3.metric("Router vs thịnh hành 7 ngày (chỉ sản phẩm mới)", f"{d_pr[0]:+.3f}",
+              f"CI {d_pr[1]:+.3f} … {d_pr[2]:+.3f} · p={d_pr[3]:.2f}" + ("" if sig else " · không có ý nghĩa"),
+              delta_color="normal" if sig else "off", delta_arrow="auto" if sig else "off", border=True,
+              help=f"So với phổ biến theo danh mục: {d_pc[0]:+.3f} (p={d_pc[3]:.3f}).")
+    names = ["Router", "ALS", "ContentBased", "PopularByCategory", "PopularRecent"]
+    label = {"all": "Tiêu chuẩn", "new": "Chỉ sản phẩm mới"}
+    df = pd.DataFrame([{"Mô hình": NICE.get(n, MODULE_NAME.get(n, n)), "Giao thức": label[p],
+                        "HitRate@10": blk[n]["hit@10"][0], "lo": blk[n]["hit@10"][1], "hi": blk[n]["hit@10"][2]}
+                       for p, blk in (("all", std), ("new", new)) for n in names])
+    order = [NICE.get(n, MODULE_NAME.get(n, n)) for n in names]
+    base = alt.Chart(df).encode(y=alt.Y("Mô hình:N", sort=order, title=None, axis=alt.Axis(labelLimit=220)),
+                                yOffset=alt.YOffset("Giao thức:N", sort=list(label.values())))
+    bars = base.mark_bar(cornerRadiusEnd=3).encode(
+        x=alt.X("HitRate@10:Q", title="HitRate@10"),
+        color=alt.Color("Giao thức:N", sort=list(label.values()), scale=alt.Scale(range=["#C7D2FE", ACCENT]),
+                        legend=alt.Legend(orient="bottom", title=None)),
+        tooltip=["Mô hình", "Giao thức", alt.Tooltip("HitRate@10:Q", format=".3f"),
+                 alt.Tooltip("lo:Q", format=".3f", title="CI thấp"), alt.Tooltip("hi:Q", format=".3f", title="CI cao")])
+    whisk = base.mark_rule(strokeWidth=1.3, opacity=.5).encode(x="lo:Q", x2="hi:Q")
+    c1, c2 = st.columns([3, 2], gap="large")
+    with c1:
+        st.altair_chart((bars + whisk).properties(height=300), width="stretch")
+    with c2:
+        st.markdown(
+            f"- Với giao thức tiêu chuẩn Router hơn thịnh hành **{std['Router-PopularRecent'][0]:+.3f}**; "
+            f"chỉ tính sản phẩm mới còn **{d_pr[0]:+.3f}** ({'có' if sig else 'không có'} ý nghĩa thống kê).\n"
+            f"- Router vẫn hơn phổ biến theo danh mục **{d_pc[0]:+.3f}** (p={d_pc[3]:.3f}).\n"
+            "- Nhóm *ít lịch sử*: thịnh hành tốt hơn mô-đun đang được chọn. Bộ định tuyến được chọn trên validation "
+            "theo giao thức tiêu chuẩn; chọn lại theo giao thức này là bước cải thiện tiếp theo.")
+
+
 def evaluation():
     st.html(CSS)
     st.html("<div class='rs-brand'><div class='rs-logo'>📊</div><div><div class='rs-name'>Đánh giá offline</div>"
@@ -757,7 +802,7 @@ def evaluation():
     kpi(k3, "Mua cùng · FP-Growth", fbt[f_best][0], fbt[f_base][0], NICE.get(f_base, f_base))
     n_all, n_unseen = g["Router"]["all"]["n_users"], g["Router"]["unseen"]["n_users"]
     k4.metric("Người dùng test có thêm giỏ/mua", f"{n_all:,}", f"{n_unseen / n_all:.0%} chưa có lịch sử",
-              delta_color="off", border=True)
+              delta_color="off", delta_arrow="off", border=True)
 
     section("Người dùng đăng nhập", "Router vs từng mô-đun",
             "Bộ định tuyến gửi mỗi nhóm tới mô-đun tốt nhất của nhóm đó trên tuần validation.")
@@ -791,6 +836,9 @@ def evaluation():
             "Nhóm": ["Chưa có lịch sử", "Ít lịch sử", "Nhiều lịch sử"],
             "Mô-đun được chọn": [module_name(SUMMARY["routing"][x]) for x in ("unseen", "light", "heavy")],
             "Người dùng": [g["Router"][x]["n_users"] for x in ("unseen", "light", "heavy")]}), hide_index=True, width="stretch")
+
+    if "new_items" in SUMMARY:
+        new_items_section(SUMMARY["new_items"])
 
     c3, c4 = st.columns(2, gap="large")
     with c3:

@@ -125,6 +125,13 @@ PYTHONPATH=src OPENBLAS_NUM_THREADS=1 .venv/bin/python src/run_router.py   # →
 - `src/router.py`: `HybridRouter` (chọn mô-đun theo nhóm `unseen`/`light`/`heavy`), `RankFusion` (hợp nhất theo thứ hạng).
 - `src/build_artifacts.py` đọc `results/router.json` (ALS, content-based, lựa chọn mô-đun) và demo `app.py` dùng router.
 
+Đánh giá bổ sung "chỉ sản phẩm mới" (bỏ sản phẩm người dùng đã tương tác khỏi nhãn và gợi ý; không chọn lại gì trên test):
+
+```bash
+PYTHONPATH=src OPENBLAS_NUM_THREADS=1 .venv/bin/python src/run_new_items.py   # → results/new_items.txt, results/new_items.json
+.venv/bin/python src/make_summary.py                                          # đưa vào trang "Đánh giá" của demo
+```
+
 ## Demo Streamlit
 
 ```bash

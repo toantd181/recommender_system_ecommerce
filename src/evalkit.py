@@ -53,6 +53,25 @@ def ground_truth(test: pd.DataFrame, positives=POSITIVE_EVENTS) -> dict[int, set
     return pos.groupby("user_id")["product_id"].agg(set).to_dict()
 
 
+def seen_items(train: pd.DataFrame) -> dict[int, set[int]]:
+    """Every product a user interacted with (any event type) before the test window."""
+    return train.groupby("user_id")["product_id"].agg(set).to_dict()
+
+
+def new_only(truth: dict[int, set[int]], recs: dict[int, list[int]], seen: dict[int, set[int]], k: int):
+    """'New products only' protocol: drop products the user already interacted with from both the
+    test positives and the recommendations (the list is refilled from further down, so pass recs
+    longer than k). Users left with no new positive are dropped. Users with no history are unchanged."""
+    t_out, r_out = {}, {}
+    for u, t in truth.items():
+        s = seen.get(u, set())
+        t_new = t - s
+        if t_new:
+            t_out[u] = t_new
+            r_out[u] = [p for p in recs.get(u, []) if p not in s][:k]
+    return t_out, r_out
+
+
 # ---- metrics (single user) -------------------------------------------------
 # Definitions follow the course slides L8 "Đánh giá hệ thống gợi ý" (IT4613) where
 # they differ from other common variants; slide numbers are noted on each metric.
@@ -218,14 +237,24 @@ def evaluate(
     ks=(10, 20),
     name: str | None = None,
     fit: bool = True,
+    only_new: bool = False,
+    pad: int = 100,
 ) -> EvalResult:
-    """Fit on train, score on test positives, report overall and per user group."""
+    """Fit on train, score on test positives, report overall and per user group.
+
+    only_new=True scores the 'new products only' protocol (see `new_only`): each model is asked for
+    max(ks) + pad items so it can refill the list after its already-seen products are removed."""
     if fit:
         model.fit(train)
     truth = ground_truth(test)
     users = list(truth)
+    if only_new:
+        recs = model.recommend(users, max(ks) + pad)
+        truth, recs = new_only(truth, recs, seen_items(train), max(ks))
+        users = list(truth)
+    else:
+        recs = model.recommend(users, max(ks))
     groups = user_groups(train, users)
-    recs = model.recommend(users, max(ks))
 
     rows = []
     for u in users:

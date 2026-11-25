@@ -1,0 +1,24 @@
+######## Test week 2019-11-24 → end: 10,101 users with cart/purchase, 15,063 positive (user, product) pairs
+  positives the user had already interacted with before the test week: 19.7%
+  users whose positives are ALL previously-seen products (dropped under 'new'): 16.6%
+
+######## Protocol 'all' – standard (as run_router.py)
+  Router             n=10101  hit@10 0.2589 [0.2504, 0.2680]  ndcg@10 0.1428 [0.1374, 0.1488]  unseen:0.1877  light:0.2257  heavy:0.3094
+  ALS                n=10101  hit@10 0.2525 [0.2444, 0.2612]  ndcg@10 0.1373 [0.1318, 0.1431]  unseen:0.1877  light:0.2214  heavy:0.2987
+  ContentBased       n=10101  hit@10 0.2326 [0.2248, 0.2415]  ndcg@10 0.1254 [0.1205, 0.1307]  unseen:0.1877  light:0.2136  heavy:0.2639
+  PopularByCategory  n=10101  hit@10 0.1869 [0.1799, 0.1951]  ndcg@10 0.0934 [0.0892, 0.0982]  unseen:0.1877  light:0.1723  heavy:0.1895
+  PopularRecent      n=10101  hit@10 0.1723 [0.1648, 0.1796]  ndcg@10 0.0796 [0.0758, 0.0836]  unseen:0.1877  light:0.1809  heavy:0.1610
+  Router: 58.4% of its correct top-10 items are products the user had already interacted with
+  Router - PopularByCategory  hit@10: +0.0720 [+0.0654, +0.0786] p=0.000
+  Router - PopularRecent      hit@10: +0.0866 [+0.0787, +0.0946] p=0.000
+  Router - ALS                hit@10: +0.0063 [+0.0032, +0.0091] p=0.000
+
+######## Protocol 'new' – new products only
+  Router             n= 8429  hit@10 0.1545 [0.1473, 0.1623]  ndcg@10 0.0768 [0.0725, 0.0813]  unseen:0.1877  light:0.1367  heavy:0.1308
+  ALS                n= 8429  hit@10 0.1457 [0.1387, 0.1534]  ndcg@10 0.0727 [0.0684, 0.0771]  unseen:0.1877  light:0.1310  heavy:0.1138
+  ContentBased       n= 8429  hit@10 0.1523 [0.1452, 0.1608]  ndcg@10 0.0748 [0.0708, 0.0793]  unseen:0.1877  light:0.1319  heavy:0.1276
+  PopularByCategory  n= 8429  hit@10 0.1343 [0.1275, 0.1421]  ndcg@10 0.0645 [0.0608, 0.0688]  unseen:0.1877  light:0.1071  heavy:0.0960
+  PopularRecent      n= 8429  hit@10 0.1533 [0.1458, 0.1613]  ndcg@10 0.0722 [0.0682, 0.0766]  unseen:0.1877  light:0.1482  heavy:0.1253
+  Router - PopularByCategory  hit@10: +0.0202 [+0.0147, +0.0256] p=0.000
+  Router - PopularRecent      hit@10: +0.0012 [-0.0062, +0.0084] p=0.391
+  Router - ALS                hit@10: +0.0088 [+0.0057, +0.0117] p=0.000

@@ -96,3 +96,17 @@ def test_metrics_match_lecture_L8_examples():
     assert recall_at_k([1, 2], {1, 2, 3, 4, 5}, 2) == 1.0
     assert precision_at_k(recs, truth, 5) == 0.6
     assert round(f1_at_k(recs, truth, 5), 2) == 0.75
+
+
+def test_new_only_protocol():
+    from evalkit import new_only, seen_items
+    train, test = temporal_split(_events(), "2019-11-08")
+    seen = seen_items(train)
+    # users 1 and 2 had already interacted with product 100, their only test positive -> dropped;
+    # user 4 has no history -> unchanged; seen products are removed from the list and it is refilled
+    truth, recs = new_only(ground_truth(test), {1: [100, 101], 2: [100, 7], 4: [100, 5]}, seen, k=1)
+    assert truth == {4: {100}} and recs == {4: [100]}
+    t2, r2 = new_only({1: {100, 200}}, {1: [100, 101, 200, 300]}, seen, k=2)
+    assert t2 == {1: {200}} and r2 == {1: [200, 300]}  # 100, 101 seen by user 1 -> skipped
+    res = evaluate(PopularRecent(30), train, test, ks=(1,), only_new=True).table
+    assert res.loc["all", "n_users"] == 1 and res.loc["all", "hit@1"] == 1.0

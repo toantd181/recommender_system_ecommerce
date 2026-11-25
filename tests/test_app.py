@@ -58,4 +58,5 @@ def test_evaluation_page():
     at._page_hash = calc_hash("danh-gia")
     at.run()
     assert not at.exception
-    assert len(at.metric) == 4  # headline numbers: members, guests, bought-together, test users
+    # 4 headline numbers (+3 for the new-products-only section when results/new_items.json was summarised)
+    assert len(at.metric) in (4, 7)
