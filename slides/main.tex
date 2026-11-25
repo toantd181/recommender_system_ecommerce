@@ -232,6 +232,36 @@
   \end{tikzpicture}
 \end{frame}
 
+% ================================================================ methods per group
+\begin{frame}{Phương pháp cho từng nhóm user}
+  \small
+  Router xác định nhóm bằng số events của user trước test week (0 / 1–4 / $\ge$5), rồi chọn module.
+  \vspace{0.2em}
+
+  \renewcommand{\arraystretch}{1.1}\footnotesize
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.25\textwidth}>{\raggedright\arraybackslash}p{0.40\textwidth}>{\raggedright\arraybackslash}p{0.30\textwidth}@{}}
+    \toprule
+    \textbf{Nhóm user} & \textbf{Phương pháp} & \textbf{Lý do}\\
+    \midrule
+    Guest: chưa login, chỉ có session &
+      Session-based: co-visitation + Item2Vec, LightGBM re-ranker xếp lại candidates &
+      Không cần user history, chỉ cần các views trong session\\[0.65em]
+    New member / no history: 0 events &
+      Content-based từ items vừa view hoặc favourite categories; trending nếu chưa có tín hiệu nào &
+      Chưa đủ data để train ALS cho user này\\[0.65em]
+    Returning member, ít history: 1–4 events &
+      Rank fusion: ALS + trending &
+      History còn mỏng, trending giúp tránh chỉ gợi ý lại item cũ\\[0.65em]
+    Returning member, nhiều history: $\ge$5 events &
+      Rank fusion: ALS + content-based + trending &
+      Đủ history để ALS học tốt, content và trending bổ sung item mới\\[0.65em]
+    Cart (mọi nhóm) &
+      FP-Growth rules, sau đó popular trong cùng category &
+      Gợi ý item thường được mua cùng item trong cart\\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
 % ================================================================ 6
 \begin{frame}{Phương pháp đánh giá}
   \centering
@@ -324,7 +354,7 @@
         \item Nhóm bỏ các sản phẩm user đã tương tác trước test week khỏi cả đáp án lẫn danh sách gợi ý.
         \item Trên mẫu 5\%, chỉ 20\% đáp án là sản phẩm cũ, nhưng tới \hl{58\%} lần Router đoán đúng lại là sản phẩm cũ.
         \item Chỉ tính sản phẩm mới thì router cũ chỉ hơn trending 0,004 (0,157 so với 0,153).
-        \item Nên nhóm chọn lại module cho từng group trên validation: trộn ALS + content + trending, tỉ lệ 1:1:1.
+        \item Nên nhóm chọn lại module cho từng group trên validation: ALS + trending cho 1–4 events, ALS + content + trending cho $\ge$5 events.
       \end{itemize}
     \column{0.45\textwidth}
       \renewcommand{\arraystretch}{1.2}\small
