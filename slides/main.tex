@@ -190,24 +190,24 @@
 \end{frame}
 
 % ================================================================ 4
-\begin{frame}{Phát hiện từ EDA định hình thiết kế}
+\begin{frame}{Findings từ EDA định hình thiết kế}
   \begin{columns}[T]
     \column{0.5\textwidth}
-      \textbf{Khởi đầu lạnh là bài toán chính}
+      \textbf{Cold start là bài toán chính}
       \begin{itemize}
-        \item \hl{34\%} người dùng có thêm giỏ/mua ở tuần test \textbf{chưa có lịch sử}.
-        \item Chỉ 55,7\% chuyển đổi tuần test đến từ người đã có lịch sử $\Rightarrow$ ALS chỉ phục vụ được
+        \item \hl{34\%} users có cart/purchase ở test week là \textbf{users with no history}.
+        \item Chỉ 55,7\% conversions ở test week đến từ users đã có history $\Rightarrow$ ALS chỉ phục vụ được
               khoảng một nửa.
-        \item Chỉ $\sim$10\% người dùng có mua hàng $\Rightarrow$ nhãn dương = \textbf{cart + purchase}.
+        \item Chỉ $\sim$10\% users có purchase $\Rightarrow$ positive label = \textbf{cart + purchase}.
       \end{itemize}
     \column{0.5\textwidth}
-      \textbf{Thông tin sản phẩm và thời gian}
+      \textbf{Product metadata và thời gian}
       \begin{itemize}
-        \item \texttt{category\_code} thiếu 33\%, \texttt{item\_type} thiếu 71\% $\Rightarrow$ content-based dùng
-              \texttt{category\_id}, thương hiệu, khoảng giá.
-        \item Đột biến lưu lượng 14–17/11 (khuyến mãi, không phải bot). Bỏ đi làm NDCG@10 validation giảm
+        \item \texttt{category\_code} thiếu 32\%, \texttt{item\_type} thiếu 71\% $\Rightarrow$ content-based dùng
+              \texttt{category\_id}, brand, price range.
+        \item Traffic spike 14–17/11 (promotion, không phải bot). Bỏ đi làm NDCG@10 trên validation giảm
               0,161 $\to$ 0,120 $\Rightarrow$ \textbf{giữ nguyên}.
-        \item Dữ liệu tháng 10 giúp FP-Growth nhưng làm ALS kém đi $\Rightarrow$ ALS chỉ dùng tháng 11.
+        \item Dữ liệu tháng 10 giúp FP-Growth nhưng làm ALS kém đi $\Rightarrow$ ALS chỉ train trên tháng 11.
       \end{itemize}
   \end{columns}
 \end{frame}
