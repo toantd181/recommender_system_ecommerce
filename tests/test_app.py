@@ -60,3 +60,25 @@ def test_evaluation_page():
     assert not at.exception
     # 4 headline numbers (+3/+4 for the new-products-only section, depending on which results were summarised)
     assert len(at.metric) in (4, 7, 8, 11)
+
+
+def test_presenter_mode():
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=300).run()
+    at.button(key="pr_start").click().run()
+    assert not at.exception and at.session_state.present == 0 and at.session_state.trail == []
+    seen = []
+    while True:
+        seen.append((at.session_state.persona, len(at.session_state.trail), len(at.session_state.cart)))
+        nxt = [b for b in at.button if b.key == "pr_next"]
+        if not nxt:
+            break
+        nxt[0].click().run()
+        assert not at.exception, at.exception
+    assert at.session_state.present == 6
+    assert seen[1][1] > 0 and seen[2][2] > 0                      # session, then cart
+    assert seen[3][0] == "Thành viên mới" and seen[4][0] == "Thành viên cũ"
+    at.button(key="pr_prev").click().run()
+    assert not at.exception and at.session_state.present == 5
+    at.button(key="pr_exit").click().run()
+    assert not at.exception and at.session_state.present is None

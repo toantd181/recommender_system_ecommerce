@@ -240,6 +240,7 @@ ss.setdefault("cart", [])
 ss.setdefault("qv", None)                  # product open in the quick view
 ss.setdefault("search_open", False)
 ss.setdefault("from_guest", 0)             # >0: signed up from a guest session of this many views
+ss.setdefault("present", None)             # step of the scripted presenter mode, None = off
 
 
 def view(pid: int):
@@ -297,6 +298,106 @@ def sign_up():
 def sign_out():
     ss.persona = GUEST
     ss.from_guest = 0
+
+
+# ---------------------------------------------------------------- presenter mode
+def _num(path, fmt="{:.3f}", default="–"):
+    """A figure from results/summary.json for the talking points ('–' when it is missing)."""
+    try:
+        v = SUMMARY
+        for k_ in path:
+            v = v[k_]
+        return fmt.format(parse_ci(v)[0] if isinstance(v, str) else v[0] if isinstance(v, list) else v)
+    except (KeyError, TypeError, IndexError, ValueError):
+        return default
+
+
+def _go_guest(trail, cart):
+    ss.persona, ss.from_guest, ss.trail, ss.cart, ss.qv = GUEST, 0, list(trail), list(cart), None
+
+
+def _go_member(uid):
+    ss.persona, ss.uid, ss.qv, ss.cart = MEMBER, uid, None, []
+
+
+def _talk():
+    """(title, where to look, talking points, state preset) for each step of the scripted demo."""
+    u = SUMMARY.get("unseen", {}) if SUMMARY else {}
+    rn = (SUMMARY or {}).get("router_new", {})
+    light = light_users_by_info()
+    return [
+        ("Khách mới vào, chưa xem gì", "Khung “Cách hệ thống quyết định” và hàng Đang thịnh hành",
+         ["Không có tín hiệu nào, nên chỉ gợi ý được sản phẩm thịnh hành 7 ngày (view 1 · giỏ 3 · mua 5).",
+          f"Đây cũng là thứ bộ định tuyến đưa cho {_num(('router', 'groups', 'Router', 'unseen', 'n_users'), '{:,}')} "
+          "người dùng test chưa có lịch sử."],
+         lambda: _go_guest([], [])),
+        ("Khách xem vài sản phẩm → gợi ý theo phiên", "Hàng Gợi ý cho phiên hiện tại và hàng Xem lại",
+         ["Mỗi lần bấm Xem là một tín hiệu; mô hình theo phiên đoán sản phẩm tiếp theo.",
+          f"LightGBM re-ranker: HitRate@10 {_num(('session', 'hit@10', 'LTR re-ranker'))} so với co-visitation "
+          f"{_num(('session', 'hit@10', 'covisit (chosen)'))}.",
+          "Người chưa có lịch sử: chỉ tính sản phẩm mới, theo phiên đạt "
+          + (f"{u['test']['new'][u['chosen']]['hit@10'][0]:.3f} so với {u['test']['new']['Thịnh hành (router hiện tại)']['hit@10'][0]:.3f} của thịnh hành."
+             if u else "gấp đôi thịnh hành."),
+          "Thử bấm Xem trên một thẻ bất kỳ: hàng gợi ý đổi ngay."],
+         lambda: _go_guest(EX_SESSION, [])),
+        ("Thêm vào giỏ → thường được mua cùng", "Khung Giỏ hàng bên phải, phần Mua kèm",
+         ["Luật FP-Growth khai phá từ giỏ hàng thật; phần bổ sung theo danh mục được tách riêng.",
+          f"Leave-one-out trên giỏ test: {_num(('fbt', 'fbt (same-cat first)'))} so với phổ biến cùng danh mục "
+          f"{_num(('fbt', 'popular_same_cat'))}."],
+         lambda: _go_guest(EX_SESSION, EX_CART)),
+        ("Đăng ký ngay từ phiên → thành viên mới", "Lời chào và hàng Gợi ý cho bạn",
+         ["Chưa có lịch sử mua nên ALS chưa dùng được → content-based (danh mục · thương hiệu · giá) + điểm phổ biến.",
+          "Hồ sơ dựng từ các sản phẩm vừa xem lúc còn là khách, không bắt người dùng khai báo lại.",
+          "Bấm “Xoá phiên” để thấy hồ sơ dựng từ danh mục yêu thích thay vì phiên."],
+         lambda: (_go_guest(EX_SESSION, []), sign_up())),
+        ("Thành viên cũ, nhiều lịch sử → bộ định tuyến", "Khung định tuyến và nhãn ALS / Content / Thịnh hành trên thẻ",
+         ["≥ 5 tương tác → nhóm nhiều lịch sử → hợp nhất thứ hạng: "
+          + (module_name(rn["routing"]["heavy"]) if rn else "ALS + content-based") + ".",
+          (f"Router HitRate@10 {rn['test']['all']['Router (mới)']['hit@10'][0]:.3f}" if rn else
+           f"Router HitRate@10 {_num(('router', 'ci', 'Router', 'hit@10'))}")
+          + f" so với phổ biến theo danh mục {_num(('router', 'ci', 'PopularByCategory', 'hit@10'))}.",
+          "Nhãn trên thẻ cho biết sản phẩm đứng thứ mấy trong từng mô hình thành phần."],
+         lambda: _go_member(EX_USERS[0])),
+        ("Thành viên ít lịch sử", "Khung định tuyến: nhóm ít lịch sử",
+         ["1–4 tương tác: hồ sơ mỏng; chọn lại trên validation theo giao thức chỉ sản phẩm mới.",
+          (f"Nhóm này, chỉ tính sản phẩm mới: {rn['test']['new']['Router (mới)']['groups_hit@10']['light']:.3f} so với "
+           f"{rn['test']['new']['Router (cũ)']['groups_hit@10']['light']:.3f} của bộ cũ; giao thức tiêu chuẩn cũng tăng "
+           f"({rn['test']['all']['Router (mới)']['groups_hit@10']['light']:.3f} so với "
+           f"{rn['test']['all']['Router (cũ)']['groups_hit@10']['light']:.3f}).") if rn else
+          "Thịnh hành được hợp nhất vào để không chỉ gợi ý lại sản phẩm đã xem."],
+         lambda: _go_member(light[0] if light else EX_USERS[-1])),
+        ("Kết quả offline", "Trang Đánh giá",
+         ["Tuần test 24–30/11/2019, tham số chọn trên tuần validation, test chạy đúng một lần, CI bootstrap 95%.",
+          "Kiểm tra độ bền: chỉ tính sản phẩm mới, và nhóm chưa có lịch sử.",
+          "Giới hạn: không phải A/B test; gợi ý thiên về sản phẩm phổ biến."],
+         lambda: None),
+    ]
+
+
+def present_go(i: int | None):
+    ss.present = i
+    if i is not None:
+        ss.explain = True
+        _talk()[i][3]()
+
+
+def presenter_card():
+    steps = _talk()
+    i = min(ss.present, len(steps) - 1)
+    title, where, points, _ = steps[i]
+    with st.container(border=True, key="presenter"):
+        with st.container(horizontal=True, vertical_alignment="center", gap="small"):
+            st.markdown(f":violet-badge[🎤 Thuyết trình · {i + 1}/{len(steps)}] **{title}**", width="stretch")
+            st.button("Trước", icon=":material/arrow_back:", type="tertiary", on_click=present_go, args=(i - 1,),
+                      disabled=i == 0, key="pr_prev")
+            if i < len(steps) - 1:
+                st.button("Tiếp", icon=":material/arrow_forward:", type="primary", on_click=present_go, args=(i + 1,),
+                          key="pr_next")
+            else:
+                st.page_link(EVAL_PAGE, label="Mở trang Đánh giá", icon=":material/monitoring:")
+            st.button("Thoát", icon=":material/close:", type="tertiary", on_click=present_go, args=(None,), key="pr_exit")
+        st.progress((i + 1) / len(steps))
+        st.markdown(f"👀 *Nhìn vào:* {where}\n\n" + "\n".join(f"- {p_}" for p_ in points))
 
 
 # ---------------------------------------------------------------- building blocks
@@ -658,6 +759,9 @@ PERSONA_LABEL = {GUEST: "👤 Khách vãng lai", NEW: "✨ Thành viên mới", 
 
 def shop():
     st.html(CSS)
+    if st.query_params.get("present") and not ss.get("present_started"):  # ?present=1 opens on the first step
+        ss.present_started = True
+        present_go(0)
     show_flash()
     with st.sidebar:
         st.header("Cài đặt")
@@ -690,6 +794,12 @@ def shop():
                       disabled=not ss.trail, help="Trở thành thành viên mới; hồ sơ được dựng từ các sản phẩm vừa xem.")
         else:
             st.button("Đăng xuất", icon=":material/logout:", on_click=sign_out, help="Quay về khách vãng lai, giữ nguyên phiên.")
+        if ss.get("present") is None:
+            st.button("Thuyết trình", icon=":material/co_present:", on_click=present_go, args=(0,), key="pr_start",
+                      help="Kịch bản demo 7 bước: mỗi bước tự đặt trạng thái và hiện ý chính kèm số liệu.")
+
+    if ss.get("present") is not None:
+        presenter_card()
 
     main, side = st.columns([3.3, 1], gap="medium")
     with main:
@@ -925,5 +1035,6 @@ def evaluation():
         ci_bars([(k_, *v) for k_, v in fbt.items()], f_best, height=190)
 
 
-st.navigation([st.Page(shop, title="Cửa hàng", icon="🛍️", url_path="shop", default=True),
-               st.Page(evaluation, title="Đánh giá", icon="📊", url_path="danh-gia")], position="top").run()
+SHOP_PAGE = st.Page(shop, title="Cửa hàng", icon="🛍️", url_path="shop", default=True)
+EVAL_PAGE = st.Page(evaluation, title="Đánh giá", icon="📊", url_path="danh-gia")
+st.navigation([SHOP_PAGE, EVAL_PAGE], position="top").run()

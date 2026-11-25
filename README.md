@@ -157,6 +157,9 @@ Hai trang (thanh điều hướng trên cùng):
 - Khung **"Hệ thống đã làm gì"**: nhóm người dùng → luật định tuyến → mô-đun → nguồn ứng viên, kèm thời gian chạy
   (tắt được ở thanh bên).
 - Cột **giỏ hàng** bên phải với gợi ý "Mua kèm" từ luật FP-Growth.
+- Nút **Thuyết trình** (hoặc mở `http://localhost:8501/?present=1`): kịch bản 7 bước – khách chưa xem gì → khách có phiên →
+  giỏ hàng → đăng ký → thành viên nhiều lịch sử → ít lịch sử → trang Đánh giá. Mỗi bước tự đặt trạng thái và hiện ý chính
+  kèm số liệu đọc từ `results/summary.json`; vẫn bấm thử tự do được giữa các bước.
 
 **📊 Đánh giá** – số liệu test từ `results/summary.json`: mỗi phần của hệ lai so với baseline, theo nhóm người dùng,
 có khoảng tin cậy 95%.

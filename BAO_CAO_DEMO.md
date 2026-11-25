@@ -76,6 +76,7 @@ có thêm dữ liệu.
 | Khách và thành viên mới tách rời | **Đăng ký thành viên với phiên này**: hồ sơ content-based dựng từ phiên (cold-start hand-off) |
 | Thẻ thành viên cũ: Đã xem / Mới | Thêm thứ hạng của sản phẩm trong ALS và content-based (thành phần của phép hợp nhất) |
 | Tab Đánh giá: bảng thô | Trang riêng: thẻ số liệu chính (mỗi phần so với baseline), biểu đồ theo nhóm, khoảng tin cậy 95% |
+| Người thuyết trình tự nhớ thứ tự thao tác | **Chế độ thuyết trình** 7 bước (nút "Thuyết trình" hoặc `?present=1`): mỗi bước đặt sẵn vai trò/phiên/giỏ/tài khoản, ghi chỗ cần nhìn và ý chính kèm số liệu từ `results/summary.json` |
 
 Chi tiết giao diện: lưới thẻ co giãn theo bề ngang, thẻ cao bằng nhau, luôn đủ K sản phẩm mới, nhãn bằng chứng giống nhau ở mọi thẻ
 gộp vào chú thích, thanh bên thu gọn mặc định, theme + phông Be Vietnam Pro (`.streamlit/config.toml`), hoạt động ở theme sáng và tối.
@@ -89,7 +90,7 @@ gộp vào chú thích, thanh bên thu gọn mặc định, theme + phông Be Vi
 
 ## 5. Kết quả kiểm thử cuối
 
-- `pytest -q tests`: **22 passed** (`tests/test_app.py` viết lại cho luồng mới và trang Đánh giá; test hồi quy cho lỗi 3.1).
+- `pytest -q tests`: **23 passed** (`tests/test_app.py` viết lại cho luồng mới và trang Đánh giá; test hồi quy cho lỗi 3.1).
 - Quét giao diện: **127 trạng thái, 0 lỗi** (3 vai trò × K × 4 mô hình theo phiên × các phiên gây crash cũ, 13 danh mục,
   61 tài khoản, xem nhanh, tìm kiếm).
 - Kiểm tra thủ công trên Chrome ở theme sáng và tối.
@@ -189,7 +190,7 @@ Tuần test: 3.393 người chưa có lịch sử có thêm giỏ/mua; **99,5%**
 3. **Thiên lệch phổ biến**: thử xếp lại có đa dạng (MMR), báo cáo đánh đổi độ chính xác – độ phủ – độ mới.
 4. **Hợp nhất ALS + content-based chỉ thêm +0,006**: tinh chỉnh theo nhóm hoặc trình bày rõ ALS là phần chính.
 5. **Trần candidate recall 0,527** của bộ xếp hạng lại theo phiên: cải thiện bước sinh ứng viên.
-6. Demo: chế độ thuyết trình theo kịch bản; phông tải từ Google Fonts (không có mạng thì dùng phông mặc định).
+6. Demo: phông tải từ Google Fonts (không có mạng thì dùng phông mặc định).
 
 ## 8. Danh sách commit
 
@@ -204,5 +205,6 @@ Tuần test: 3.393 người chưa có lịch sử có thêm giỏ/mua; **99,5%**
 | `4c5c24c` | Giao thức "chỉ sản phẩm mới" và kết quả |
 | `e1960dd` | Chọn lại mô-đun bộ định tuyến theo giao thức đó |
 | `e4635f8` | Demo dùng bộ định tuyến chọn lại |
-| (commit này) | Nhóm chưa có lịch sử: thịnh hành so với gợi ý theo phiên (mục 6.2) |
+| `e5d7fb6` | Nhóm chưa có lịch sử: thịnh hành so với gợi ý theo phiên (mục 6.2) |
+| (commit này) | Chế độ thuyết trình 7 bước |
 
