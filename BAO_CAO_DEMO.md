@@ -89,7 +89,7 @@ gộp vào chú thích, thanh bên thu gọn mặc định, theme + phông Be Vi
 
 ## 5. Kết quả kiểm thử cuối
 
-- `pytest -q tests`: **19 passed** (`tests/test_app.py` viết lại cho luồng mới và trang Đánh giá; test hồi quy cho lỗi 3.1).
+- `pytest -q tests`: **22 passed** (`tests/test_app.py` viết lại cho luồng mới và trang Đánh giá; test hồi quy cho lỗi 3.1).
 - Quét giao diện: **127 trạng thái, 0 lỗi** (3 vai trò × K × 4 mô hình theo phiên × các phiên gây crash cũ, 13 danh mục,
   61 tài khoản, xem nhanh, tìm kiếm).
 - Kiểm tra thủ công trên Chrome ở theme sáng và tối.
@@ -152,11 +152,40 @@ mỗi nhóm theo ndcg@10 (cùng tiêu chí với `run_router.py`); ứng viên g
 
 Trang **Đánh giá** của demo có mục "Chỉ tính sản phẩm mới" hiển thị các số liệu trên (đọc từ `results/summary.json`).
 
+### 6.2 Nhóm chưa có lịch sử: thịnh hành → gợi ý theo phiên
+
+Bộ định tuyến chỉ nhìn lịch sử trước tuần test nên **34%** người dùng test (chưa có lịch sử) luôn nhận danh sách thịnh hành,
+dù họ đã xem sản phẩm trong tuần. `src/run_unseen.py` đánh giá đúng tình huống của trang khách trong demo:
+
+- truy vấn = các sản phẩm đã xem trong tuần **trước lần thêm giỏ đầu tiên** (bỏ lặp liên tiếp); nhãn = sản phẩm thêm giỏ/mua
+  từ lúc đó; hai giao thức "mọi nhãn" và "chỉ sản phẩm mới" (bỏ sản phẩm có trong truy vấn khỏi nhãn và gợi ý);
+- mô hình theo phiên được chọn trên validation (17–23/11) theo ndcg@10 "chỉ sản phẩm mới" → **co-visitation**; test chạy một lần.
+  LightGBM re-ranker học trên phiên tuần validation (như demo) nên chỉ được đo trên test, không tham gia bước chọn.
+
+Tuần test: 3.393 người chưa có lịch sử có thêm giỏ/mua; **99,5%** đã xem ít nhất một sản phẩm trước đó (trung vị 2) và
+**99,6%** trong số đó thêm giỏ đúng sản phẩm vừa xem.
+
+| HitRate@10 (test) | Mọi nhãn (n = 3.393) | Chỉ sản phẩm mới (n = 672) |
+|---|---|---|
+| Thịnh hành (router hiện tại) | 0,188 | 0,185 |
+| Co-visitation (chọn trên validation) | 0,093 | **0,379** |
+| Co-visitation → Item2Vec | 0,098 | 0,372 |
+| Lai + đưa 3 sản phẩm vừa xem lên đầu | **0,993** | 0,372 |
+| LightGBM re-ranker | 0,117 | 0,405 |
+
+- Chỉ sản phẩm mới: co-visitation hơn thịnh hành **+0,195** [+0,156; +0,234], LightGBM **+0,220** [+0,180; +0,260], p < 0,001
+  (gấp ~2 lần).
+- Mọi nhãn: chỉ cần đưa sản phẩm vừa xem lên đầu là đạt 0,99. Đúng nhưng hiển nhiên; các mô hình theo phiên thuần thì
+  thấp hơn thịnh hành vì không gợi ý lại sản phẩm vừa xem. Vì vậy demo tách **hàng "Xem lại"** khỏi **gợi ý mới**, đúng với
+  hai kết quả trên.
+- Kết luận: với nhóm chưa có lịch sử, ngay khi có một lượt xem nên chuyển từ thịnh hành sang gợi ý theo phiên (trang khách
+  của demo đã làm như vậy). Trang **Đánh giá** có mục "Người dùng chưa có lịch sử" hiển thị các số liệu này.
+
 ## 7. Hạn chế còn lại và việc nên làm tiếp
 
 1. Chỉnh tiếp tham số ALS (`filter_seen`, `alpha`) và trọng số hợp nhất theo giao thức mới trên validation.
-2. **Cá nhân hoá nhóm chưa có lịch sử (34%)**: dùng tín hiệu trong phiên (mô hình theo phiên đạt 0,345 trên phiên khách)
-   thay cho "thịnh hành"; cần điều chỉnh giao thức đánh giá.
+2. **Nhóm chưa có lịch sử** (mục 6.2): đã chứng minh gợi ý theo phiên tốt hơn thịnh hành; còn lại là gộp vào một đánh giá
+   chung với router (nhãn của hai giao thức đang khác nhau) và thử giao thức cắt ở nhiều thời điểm, không chỉ lần thêm giỏ đầu.
 3. **Thiên lệch phổ biến**: thử xếp lại có đa dạng (MMR), báo cáo đánh đổi độ chính xác – độ phủ – độ mới.
 4. **Hợp nhất ALS + content-based chỉ thêm +0,006**: tinh chỉnh theo nhóm hoặc trình bày rõ ALS là phần chính.
 5. **Trần candidate recall 0,527** của bộ xếp hạng lại theo phiên: cải thiện bước sinh ứng viên.
@@ -171,4 +200,9 @@ Trang **Đánh giá** của demo có mục "Chỉ tính sản phẩm mới" hi�
 | `4df9118` | Theme, header, lưới thẻ co giãn, khung pipeline |
 | `cd733a8` | Trang Đánh giá, đủ K thẻ, thẻ cao bằng nhau, thanh bên thu gọn |
 | `29dd2e1` | README: cách cài đặt hiện tại và mô tả demo mới |
+| `e395745` | Thêm báo cáo này |
+| `4c5c24c` | Giao thức "chỉ sản phẩm mới" và kết quả |
+| `e1960dd` | Chọn lại mô-đun bộ định tuyến theo giao thức đó |
+| `e4635f8` | Demo dùng bộ định tuyến chọn lại |
+| (commit này) | Nhóm chưa có lịch sử: thịnh hành so với gợi ý theo phiên (mục 6.2) |
 

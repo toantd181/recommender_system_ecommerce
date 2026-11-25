@@ -59,4 +59,4 @@ def test_evaluation_page():
     at.run()
     assert not at.exception
     # 4 headline numbers (+3/+4 for the new-products-only section, depending on which results were summarised)
-    assert len(at.metric) in (4, 7, 8)
+    assert len(at.metric) in (4, 7, 8, 11)

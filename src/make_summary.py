@@ -47,6 +47,8 @@ def main() -> None:
         summary["new_items"] = json.loads((R / "new_items.json").read_text())
     if (R / "router_new.json").exists():  # routing re-chosen on validation for that protocol (src/run_router_new.py)
         summary["router_new"] = json.loads((R / "router_new.json").read_text())
+    if (R / "unseen.json").exists():  # users with no history: trending vs in-week browsing (src/run_unseen.py)
+        summary["unseen"] = json.loads((R / "unseen.json").read_text())
     (R / "summary.json").write_text(json.dumps(summary, indent=1, ensure_ascii=False))
     print("saved", R / "summary.json")
     print(json.dumps(router["ci"], indent=1)[:500])

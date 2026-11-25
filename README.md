@@ -131,6 +131,7 @@ PYTHONPATH=src OPENBLAS_NUM_THREADS=1 .venv/bin/python src/run_router.py   # →
 ```bash
 PYTHONPATH=src OPENBLAS_NUM_THREADS=1 .venv/bin/python src/run_new_items.py   # → results/new_items.txt, results/new_items.json
 PYTHONPATH=src OPENBLAS_NUM_THREADS=1 .venv/bin/python src/run_router_new.py  # chọn lại mô-đun trên validation theo giao thức này → results/router_new.*
+PYTHONPATH=src OPENBLAS_NUM_THREADS=1 .venv/bin/python src/run_unseen.py      # người chưa có lịch sử: thịnh hành vs gợi ý theo phiên → results/unseen.*
 .venv/bin/python src/make_summary.py                                          # đưa vào trang "Đánh giá" của demo
 ```
 

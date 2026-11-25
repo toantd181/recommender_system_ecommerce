@@ -803,6 +803,43 @@ def new_items_section(ni: dict, rn: dict | None = None):
                f"p={rn['test']['all']['mới-Router (cũ):hit@10'][3]:.2f})."))
 
 
+def unseen_section(u: dict):
+    """Users with no history (src/run_unseen.py): the router can only give them the trending list; with the
+    products viewed before the first add-to-cart, the session models (as in the guest demo) do much better."""
+    a, n = u["test"]["all"], u["test"]["new"]
+    ref, pick = "Thịnh hành (router hiện tại)", u["chosen"]
+    section("Người dùng chưa có lịch sử", "thịnh hành → theo phiên",
+            "Truy vấn = các sản phẩm đã xem trong tuần test trước lần thêm giỏ đầu tiên; nhãn = sản phẩm thêm giỏ/mua từ "
+            "lúc đó. Mô hình theo phiên chọn trên validation, test chạy một lần.")
+    d = n[f"{pick} - trending:hit@10"]
+    dl = n["LightGBM re-ranker - trending:hit@10"]
+    cols = st.columns(3)
+    cols[0].metric("Đã xem sản phẩm trước khi thêm giỏ", f"{u['query_share']:.1%}",
+                   f"{u['n_users']:,} người dùng chưa có lịch sử", delta_color="off", delta_arrow="off", border=True)
+    cols[1].metric("Thêm giỏ đúng sản phẩm vừa xem", f"{u['cart_viewed_share']:.1%}",
+                   "hàng “Xem lại” là gợi ý chắc chắn nhất", delta_color="off", delta_arrow="off", border=True,
+                   help=f"Đưa 3 sản phẩm vừa xem lên đầu: HitRate@10 = {a['Co-vis → Item2Vec + 3 đã xem trước']['hit@10'][0]:.3f} "
+                        f"(thịnh hành {a[ref]['hit@10'][0]:.3f}).")
+    cols[2].metric(f"{NICE.get(pick, pick)} vs thịnh hành (sp mới)", f"{d[0]:+.3f}",
+                   f"CI {d[1]:+.3f} … {d[2]:+.3f} · p={d[3]:.3f}", border=True,
+                   help=f"LightGBM re-ranker: {dl[0]:+.3f} (p={dl[3]:.3f}); ranker học trên phiên tuần validation nên "
+                        "không tham gia bước chọn.")
+    c1, c2 = st.columns([3, 2], gap="large")
+    with c1:
+        keys = [ref, "Co-visitation", "Co-visitation → Item2Vec", "LightGBM re-ranker"]
+        rows = [({ref: "Thịnh hành (router hiện tại)"}.get(k_, k_), *n[k_]["hit@10"]) for k_ in keys if k_ in n]
+        ci_bars(rows, pick, height=170)
+    with c2:
+        st.markdown(
+            f"- Chỉ **{n[ref]['n_users']:,}/{u['n_users']:,}** người thêm giỏ một sản phẩm *chưa* xem trước đó; "
+            f"với họ, gợi ý theo phiên đạt **{n[pick]['hit@10'][0]:.3f}** so với **{n[ref]['hit@10'][0]:.3f}** của thịnh hành "
+            f"(gấp {n[pick]['hit@10'][0] / n[ref]['hit@10'][0]:.1f} lần).\n"
+            f"- Với mọi nhãn, đưa sản phẩm vừa xem lên đầu đạt {a['Co-vis → Item2Vec + 3 đã xem trước']['hit@10'][0]:.2f}: "
+            "đúng nhưng hiển nhiên, nên demo tách riêng hàng **Xem lại** và gợi ý mới.\n"
+            "- Kết luận: nhóm **chưa có lịch sử** nên đi theo nhánh gợi ý theo phiên (như trang khách) thay vì thịnh hành, "
+            "ngay khi có một lượt xem.")
+
+
 def evaluation():
     st.html(CSS)
     st.html("<div class='rs-brand'><div class='rs-logo'>📊</div><div><div class='rs-name'>Đánh giá offline</div>"
@@ -874,6 +911,8 @@ def evaluation():
 
     if "new_items" in SUMMARY:
         new_items_section(SUMMARY["new_items"], SUMMARY.get("router_new"))
+    if "unseen" in SUMMARY:
+        unseen_section(SUMMARY["unseen"])
 
     c3, c4 = st.columns(2, gap="large")
     with c3:
