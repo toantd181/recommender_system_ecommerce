@@ -1,0 +1,27 @@
+######## visitor_type on the test week 2019-11-24 → end (history = Oct + Nov)
+  sessions: 16.3% first visits (22,337 / 136,977); events: 13.4%; users with a first visit this week: 34.8%
+  sessions with a cart/purchase: first visit 8.7%, returning 12.0%
+
+  fitting co-visitation + Item2Vec on history, re-ranker on the validation week ...
+  89,460 queries from 20,000 sessions; 12.4% of queries are in first visits
+
+-- Tất cả: 89,460 queries, 20,000 sessions
+  Co-visitation              hit@10 0.2615 [0.2570, 0.2662]
+  Co-vis → Item2Vec          hit@10 0.2770 [0.2724, 0.2815]
+  + 3 sp xem lại lên đầu     hit@10 0.3153 [0.3102, 0.3203]
+  LightGBM re-ranker         hit@10 0.3442 [0.3390, 0.3492]
+  LightGBM - Co-visitation: +0.0827 [+0.0795, +0.0859] p=0.000
+
+-- Lần đầu ghé (khách vãng lai): 11,093 queries, 2,684 sessions
+  Co-visitation              hit@10 0.2768 [0.2633, 0.2912]
+  Co-vis → Item2Vec          hit@10 0.2978 [0.2843, 0.3120]
+  + 3 sp xem lại lên đầu     hit@10 0.3307 [0.3168, 0.3450]
+  LightGBM re-ranker         hit@10 0.3528 [0.3387, 0.3670]
+  LightGBM - Co-visitation: +0.0760 [+0.0669, +0.0846] p=0.000
+
+-- Quay lại: 78,367 queries, 17,316 sessions
+  Co-visitation              hit@10 0.2593 [0.2546, 0.2642]
+  Co-vis → Item2Vec          hit@10 0.2740 [0.2693, 0.2791]
+  + 3 sp xem lại lên đầu     hit@10 0.3131 [0.3079, 0.3183]
+  LightGBM re-ranker         hit@10 0.3430 [0.3377, 0.3483]
+  LightGBM - Co-visitation: +0.0837 [+0.0801, +0.0872] p=0.000

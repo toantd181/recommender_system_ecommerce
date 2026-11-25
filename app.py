@@ -1048,6 +1048,13 @@ def evaluation():
         section("Khách vãng lai", "đoán sản phẩm tiếp theo trong phiên",
                 f"Trần của mọi bộ xếp hạng lại (candidate recall): {SUMMARY['session']['candidate_recall']:.3f}")
         ci_bars([(k_, *v) for k_, v in sess.items()], s_best)
+        vt = SUMMARY.get("visitor_type")
+        if vt:  # REES46 has no login flag: 'first visit' (user_id never seen in Oct+Nov) is the guest proxy
+            fv, rt = vt["groups"]["first_visit"], vt["groups"]["returning"]
+            st.caption(f"Dữ liệu không có cờ đăng nhập; **lần đầu ghé** (user_id chưa từng xuất hiện trong tháng 10–11) "
+                       f"được coi là khách vãng lai: {vt['share_sessions_first']:.0%} số phiên tuần test. LightGBM trên "
+                       f"phiên lần đầu ghé: **{fv['LightGBM re-ranker'][0]:.3f}**, phiên quay lại: "
+                       f"{rt['LightGBM re-ranker'][0]:.3f} (src/run_visitor_type.py).")
     with c4:
         section("Thường được mua cùng", "leave-one-out trên giỏ hàng test",
                 "Bỏ một sản phẩm khỏi giỏ, xem hệ thống có gợi ý lại được nó không.")

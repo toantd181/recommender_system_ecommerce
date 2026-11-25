@@ -104,13 +104,13 @@
   \begin{columns}[T]
     \column{0.52\textwidth}
       \begin{itemize}
-        \item Nhật ký hành vi của một sàn đa ngành: \texttt{view}, \texttt{cart}, \texttt{purchase}
-              kèm sản phẩm, danh mục, thương hiệu, giá, phiên.
-        \item Toàn bộ tháng 11: 67,5 triệu sự kiện (9 GB).
+        \item Nhật ký \texttt{view} / \texttt{cart} / \texttt{purchase} của một sàn đa ngành;
+              toàn bộ tháng 11: 67,5 triệu sự kiện (9 GB).
         \item Lấy mẫu \textbf{5\% người dùng} theo hash \texttt{user\_id}: giữ trọn lịch sử và giỏ hàng của
               người được chọn.
-        \item Lấy mẫu theo dòng làm vỡ giỏ hàng: 1.081 giỏ có $\ge$2 sản phẩm, so với \textbf{3.312} khi lấy
-              theo người dùng.
+        \item \textbf{Không có cờ đăng nhập}: khách vãng lai = trường suy ra \texttt{visitor\_type},
+              phiên \textbf{lần đầu ghé} của \texttt{user\_id}.
+        \item Lấy mẫu theo dòng làm vỡ giỏ: 1.081 giỏ $\ge$2 sản phẩm, so với \textbf{3.312}.
       \end{itemize}
     \column{0.45\textwidth}
       \renewcommand{\arraystretch}{1.15}
@@ -304,8 +304,8 @@
         \item \textbf{Co-visitation}: đếm cặp sản phẩm xuất hiện gần nhau trong phiên, trọng số theo thời gian.
         \item \textbf{Item2Vec} (Word2Vec trên chuỗi phiên) + \textbf{side info}: chèn token danh mục, thương hiệu
               $\to$ +35\% HitRate@10 cho Item2Vec.
-        \item \textbf{LightGBM re-ranker} (LambdaRank) trên ứng viên của hai mô hình: thứ hạng, độ tương tự,
-              số bước từ lần xem trước, giá, độ phổ biến, tỉ lệ thêm giỏ.
+        \item \textbf{LightGBM re-ranker} (LambdaRank) xếp lại ứng viên của hai mô hình: thứ hạng, độ tương tự,
+              giá, độ phổ biến, tỉ lệ thêm giỏ.
         \item 89.460 truy vấn từ 20.000 phiên test.
       \end{itemize}
     \column{0.48\textwidth}
@@ -323,6 +323,9 @@
         \end{axis}
       \end{tikzpicture}
       {\scriptsize LightGBM hơn co-visitation \textbf{+0,083} [+0,080; +0,086]. Trần candidate recall: 0,527.\par}
+      \vspace{0.4em}
+      {\small\textbf{Phiên lần đầu ghé} (khách vãng lai, 16\% số phiên): LightGBM \textbf{0,353}, co-visitation 0,277
+      $\Rightarrow$ không cần lịch sử người dùng.\par}
   \end{columns}
 \end{frame}
 
@@ -426,6 +429,7 @@
     \item Lợi thế của nhóm có lịch sử phần lớn đến từ gợi ý lại; trên sản phẩm mới chỉ còn +0,017 so với thịnh hành.
     \item Người dùng chưa có lịch sử: kết quả “chỉ sản phẩm mới” dựa trên 672 người, đo tại một thời điểm
           (lần thêm giỏ đầu tiên).
+    \item Dữ liệu không có cờ đăng nhập: “khách vãng lai” là trường suy ra (lần đầu ghé), không phải nhãn thật.
     \item Dữ liệu không có tên / ảnh sản phẩm; demo hiển thị thương hiệu + danh mục.
     \item Trần candidate recall 0,527 giới hạn mọi bộ xếp hạng lại theo phiên.
   \end{itemize}

@@ -182,6 +182,33 @@ Tuần test: 3.393 người chưa có lịch sử có thêm giỏ/mua; **99,5%**
 - Kết luận: với nhóm chưa có lịch sử, ngay khi có một lượt xem nên chuyển từ thịnh hành sang gợi ý theo phiên (trang khách
   đã làm như vậy; tài khoản thành viên chưa có lịch sử nay cũng chuyển sang gợi ý theo phiên khi có lượt xem). Trang **Đánh giá** có mục "Người dùng chưa có lịch sử" hiển thị các số liệu này.
 
+### 6.3 Nhận diện khách vãng lai: trường `visitor_type`
+
+REES46 **không có cờ đăng nhập**: mọi sự kiện đều có `user_id` (0 giá trị thiếu) và mỗi phiên thuộc đúng một người dùng,
+nên không lọc được "khách vãng lai" trực tiếp từ dữ liệu. `src/visitor_type.py` tạo trường suy ra cho mỗi phiên:
+
+- `first_visit`: `user_id` chưa từng xuất hiện trước đó (xét cả tháng 10 và 11) → hệ thống không biết gì về người này
+  = **đại diện cho khách vãng lai**;
+- `returning`: đã có sự kiện trước đó.
+
+Đây là trường đại diện: phiên lần đầu vẫn có thể là thành viên vừa đăng ký, và người quay lại chưa chắc đã đăng nhập.
+
+Tuần test: **16,3%** số phiên (22.337 / 136.977) là lần đầu ghé, 34,8% người dùng trong tuần có một phiên lần đầu; tỉ lệ
+phiên có thêm giỏ/mua 8,7% (lần đầu) so với 12,0% (quay lại). `src/run_visitor_type.py` chấm lại mô-đun khách trên đúng
+20.000 phiên test của `ltr_session.py`, tách theo trường này:
+
+| HitRate@10 | Tất cả (89.460 truy vấn) | Lần đầu ghé (11.093) | Quay lại (78.367) |
+|---|---|---|---|
+| Co-visitation | 0,262 | 0,277 | 0,259 |
+| Co-visitation → Item2Vec | 0,277 | 0,298 | 0,274 |
+| + 3 sản phẩm xem lại lên đầu | 0,315 | 0,331 | 0,313 |
+| **LightGBM re-ranker** | **0,344** | **0,353** [0,339; 0,367] | **0,343** |
+
+- Mô hình theo phiên **không cần lịch sử của người dùng**: kết quả trên phiên lần đầu ghé ngang (thậm chí nhỉnh hơn) phiên
+  quay lại; LightGBM vẫn hơn co-visitation +0,076 (p < 0,001) trên phiên lần đầu.
+- Hàng "Tất cả" tái lập kết quả đã công bố (0,344 so với 0,345; chênh lệch nhỏ do Item2Vec huấn luyện đa luồng không
+  hoàn toàn tất định).
+
 ## 7. Hạn chế còn lại và việc nên làm tiếp
 
 1. Chỉnh tiếp tham số ALS (`filter_seen`, `alpha`) và trọng số hợp nhất theo giao thức mới trên validation.
@@ -207,5 +234,7 @@ Tuần test: 3.393 người chưa có lịch sử có thêm giỏ/mua; **99,5%**
 | `e4635f8` | Demo dùng bộ định tuyến chọn lại |
 | `e5d7fb6` | Nhóm chưa có lịch sử: thịnh hành so với gợi ý theo phiên (mục 6.2) |
 | `14b3428` | Chế độ thuyết trình 7 bước |
-| (commit này) | Thành viên chưa có lịch sử dùng phiên; ô số liệu Router hiện bộ đang chạy |
+| `df6ae7e` | Thành viên chưa có lịch sử dùng phiên; ô số liệu Router hiện bộ đang chạy |
+| `1227cd4` | Slide Beamer tiếng Việt |
+| (commit này) | Trường `visitor_type` (khách vãng lai = lần đầu ghé) và đánh giá theo trường này (mục 6.3) |
 
