@@ -104,35 +104,35 @@
 \end{frame}
 
 % ================================================================ 3
-\begin{frame}{Dữ liệu: REES46 eCommerce (tháng 11/2019)}
-  \begin{columns}[T]
-    \column{0.52\textwidth}
-      \begin{itemize}
-        \item Event log \texttt{view} / \texttt{cart} / \texttt{purchase} của một sàn đa ngành;
-              toàn bộ tháng 11: 67,5 triệu events (9 GB).
-        \item Sample 5\% users theo hash \texttt{user\_id}: giữ trọn history và basket của
-              user được chọn.
-        \item Không có login flag: guest = trường suy ra \texttt{visitor\_type},
-              session first visit của \texttt{user\_id}.
-        \item Sample theo dòng làm vỡ basket: 1.081 baskets $\ge$2 items, so với 3.312.
-      \end{itemize}
-    \column{0.45\textwidth}
-      \renewcommand{\arraystretch}{1.15}
-      \begin{tabular}{@{}lr@{}}
-        \toprule
-        \multicolumn{2}{@{}l}{\textbf{Sample 5\% users}}\\
-        \midrule
-        Events & 3,39 triệu\\
-        Users & 185.289\\
-        Products & 118.369\\
-        Sessions & 689.431\\
-        view / cart / purchase & 94,2 / 4,5 / 1,3 \%\\
-        Sparsity user × item & 99,992 \%\\
-        Top 1\% products & 43 \% events\\
-        \bottomrule
-      \end{tabular}
-  \end{columns}
-\end{frame}
+% (commented out) \begin{frame}{Dữ liệu: REES46 eCommerce (tháng 11/2019)}
+%   \begin{columns}[T]
+%     \column{0.52\textwidth}
+%       \begin{itemize}
+%         \item Event log \texttt{view} / \texttt{cart} / \texttt{purchase} của một sàn đa ngành;
+%               toàn bộ tháng 11: 67,5 triệu events (9 GB).
+%         \item Sample 5\% users theo hash \texttt{user\_id}: giữ trọn history và basket của
+%               user được chọn.
+%         \item Không có login flag: guest = trường suy ra \texttt{visitor\_type},
+%               session first visit của \texttt{user\_id}.
+%         \item Sample theo dòng làm vỡ basket: 1.081 baskets $\ge$2 items, so với 3.312.
+%       \end{itemize}
+%     \column{0.45\textwidth}
+%       \renewcommand{\arraystretch}{1.15}
+%       \begin{tabular}{@{}lr@{}}
+%         \toprule
+%         \multicolumn{2}{@{}l}{\textbf{Sample 5\% users}}\\
+%         \midrule
+%         Events & 3,39 triệu\\
+%         Users & 185.289\\
+%         Products & 118.369\\
+%         Sessions & 689.431\\
+%         view / cart / purchase & 94,2 / 4,5 / 1,3 \%\\
+%         Sparsity user × item & 99,992 \%\\
+%         Top 1\% products & 43 \% events\\
+%         \bottomrule
+%       \end{tabular}
+%   \end{columns}
+% \end{frame}
 
 % ================================================================ 3a
 \begin{frame}{Dataset}
