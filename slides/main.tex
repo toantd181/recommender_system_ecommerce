@@ -1,0 +1,471 @@
+% Slide thuyết trình – Hệ gợi ý lai cho sàn TMĐT (REES46)
+% Biên dịch:  cd slides && latexmk -lualatex main.tex
+% Cần: texlive-pictures (pgf/TikZ, pgfplots), texlive-latex-extra; phông Noto Sans (có sẵn trên Ubuntu).
+\documentclass[aspectratio=169,11pt]{beamer}
+
+% ---------------------------------------------------------------- phông chữ tiếng Việt (LuaLaTeX)
+\usepackage{fontspec}
+\setsansfont{Noto Sans}[Scale=0.95]
+\setmonofont{DejaVu Sans Mono}[Scale=0.8]
+
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,calc,fit,backgrounds}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17,
+  % numbers in the text font (Noto Sans) with a Vietnamese decimal comma, not in the math font
+  /pgf/number format/.cd, use comma, 1000 sep={.},
+  /pgfplots/.cd,
+  xticklabel={\pgfmathprintnumber[assume math mode=true]{\tick}},
+  every axis/.append style={nodes near coords style={/pgf/number format/assume math mode=true}}}
+
+% ---------------------------------------------------------------- giao diện (màu giống demo)
+\definecolor{accent}{HTML}{6366F1}
+\definecolor{accentlight}{HTML}{C7D2FE}
+\definecolor{muted}{HTML}{A1A1AA}
+\definecolor{ink}{HTML}{1F2937}
+\definecolor{good}{HTML}{059669}
+\definecolor{warn}{HTML}{D97706}
+
+\usetheme{default}
+\usecolortheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamercolor{normal text}{fg=ink}
+\setbeamercolor{frametitle}{fg=accent}
+\setbeamercolor{title}{fg=accent}
+\setbeamercolor{structure}{fg=accent}
+\setbeamercolor{alerted text}{fg=accent}
+\setbeamerfont{frametitle}{size=\Large,series=\bfseries}
+\setbeamerfont{title}{size=\LARGE,series=\bfseries}
+\setbeamertemplate{itemize items}{\textcolor{accent}{\raisebox{0.15ex}{\scriptsize$\bullet$}}}
+\setbeamertemplate{itemize subitem}{\textcolor{muted}{\raisebox{0.15ex}{\tiny$\blacktriangleright$}}}
+\setbeamertemplate{footline}{%
+  \hfill\usebeamerfont{footline}\scriptsize\textcolor{muted}{\insertframenumber\,/\,\inserttotalframenumber}\hspace{1.2em}\vspace{0.8em}}
+\setbeamertemplate{frametitle}{\vspace{0.6em}\insertframetitle\par\vspace{-0.2em}%
+  {\color{accent}\rule{2.2em}{2pt}}}
+
+\DeclareRobustCommand{\ra}{\ensuremath{\to}}  % robust: safe inside pgfplots tick labels
+\DeclareRobustCommand{\gex}{\ensuremath{\ge}}
+\newcommand{\hl}[1]{{\color{accent}\bfseries #1}}
+\newcommand{\num}[2]{\begin{minipage}[t]{0.23\textwidth}\centering
+  {\fontsize{22}{24}\selectfont\color{accent}\bfseries #1}\\[0.2em]{\footnotesize #2}\end{minipage}}
+\newcommand{\badge}[1]{\tikz[baseline=-0.6ex]\node[circle,fill=accent,text=white,inner sep=0pt,minimum size=1.5em,font=\small\bfseries]{#1};}
+\newcommand{\src}[1]{\par\vfill{\scriptsize\color{muted} #1}}
+
+% ---------------------------------------------------------------- thông tin chung (SỬA TÊN NHÓM Ở ĐÂY)
+\title{Hệ gợi ý lai cho sàn thương mại điện tử}
+\subtitle{Mỗi loại người dùng được phục vụ bởi mô-đun phù hợp}
+\author{Nhóm: \textit{(điền họ tên các thành viên)}}
+\institute{Hệ gợi ý (IT4613)}
+\date{Dữ liệu REES46 · tháng 11/2019}
+
+\begin{document}
+
+% ================================================================ 1
+\begin{frame}[plain]
+  \vspace{2.5em}
+  {\usebeamerfont{title}\color{accent}\inserttitle\par}
+  \vspace{0.4em}
+  {\large \insertsubtitle\par}
+  \vspace{1.6em}
+  {\color{accent}\rule{4em}{2pt}}\par\vspace{1.2em}
+  \insertauthor\par\vspace{0.3em}
+  {\small\color{muted}\insertinstitute\ · \insertdate}
+\end{frame}
+
+% ================================================================ 2
+\begin{frame}{Bài toán}
+  Một sàn TMĐT cần gợi ý sản phẩm cho \textbf{mọi} người truy cập, nhưng lượng thông tin về mỗi người rất khác nhau.
+  \vspace{0.8em}
+  \begin{columns}[T]
+    \column{0.24\textwidth}\centering
+      \badge{1}\\[0.4em]\textbf{Khách vãng lai}\\[0.2em]
+      {\footnotesize Chưa đăng nhập, chỉ có các lượt xem trong phiên}
+    \column{0.24\textwidth}\centering
+      \badge{2}\\[0.4em]\textbf{Thành viên mới}\\[0.2em]
+      {\footnotesize Vừa đăng ký, chưa có lịch sử mua}
+    \column{0.24\textwidth}\centering
+      \badge{3}\\[0.4em]\textbf{Thành viên cũ}\\[0.2em]
+      {\footnotesize Có lịch sử xem / thêm giỏ / mua}
+    \column{0.24\textwidth}\centering
+      \badge{4}\\[0.4em]\textbf{Giỏ hàng}\\[0.2em]
+      {\footnotesize “Thường được mua cùng”}
+  \end{columns}
+  \vspace{1.2em}
+  \begin{itemize}
+    \item Không mô hình đơn lẻ nào tốt cho cả bốn tình huống $\Rightarrow$ \hl{hệ gợi ý lai}: một bộ định tuyến
+          chọn mô-đun theo loại người dùng.
+    \item Mục tiêu đo được: mỗi mô-đun phải \textbf{vượt baseline mạnh nhất} của nó trên tuần test, kèm khoảng tin cậy.
+  \end{itemize}
+\end{frame}
+
+% ================================================================ 3
+\begin{frame}{Dữ liệu: REES46 eCommerce (tháng 11/2019)}
+  \begin{columns}[T]
+    \column{0.52\textwidth}
+      \begin{itemize}
+        \item Nhật ký hành vi của một sàn đa ngành: \texttt{view}, \texttt{cart}, \texttt{purchase}
+              kèm sản phẩm, danh mục, thương hiệu, giá, phiên.
+        \item Toàn bộ tháng 11: 67,5 triệu sự kiện (9 GB).
+        \item Lấy mẫu \textbf{5\% người dùng} theo hash \texttt{user\_id}: giữ trọn lịch sử và giỏ hàng của
+              người được chọn.
+        \item Lấy mẫu theo dòng làm vỡ giỏ hàng: 1.081 giỏ có $\ge$2 sản phẩm, so với \textbf{3.312} khi lấy
+              theo người dùng.
+      \end{itemize}
+    \column{0.45\textwidth}
+      \renewcommand{\arraystretch}{1.15}
+      \begin{tabular}{@{}lr@{}}
+        \toprule
+        \multicolumn{2}{@{}l}{\textbf{Mẫu 5\% người dùng}}\\
+        \midrule
+        Sự kiện & 3,39 triệu\\
+        Người dùng & 185.289\\
+        Sản phẩm & 118.369\\
+        Phiên & 689.431\\
+        view / cart / purchase & 94,2 / 4,5 / 1,3 \%\\
+        Độ thưa user × item & 99,992 \%\\
+        Top 1\% sản phẩm & 43 \% sự kiện\\
+        \bottomrule
+      \end{tabular}
+  \end{columns}
+\end{frame}
+
+% ================================================================ 4
+\begin{frame}{Phát hiện từ EDA định hình thiết kế}
+  \begin{columns}[T]
+    \column{0.5\textwidth}
+      \textbf{Khởi đầu lạnh là bài toán chính}
+      \begin{itemize}
+        \item \hl{34\%} người dùng có thêm giỏ/mua ở tuần test \textbf{chưa có lịch sử}.
+        \item Chỉ 55,7\% chuyển đổi tuần test đến từ người đã có lịch sử $\Rightarrow$ ALS chỉ phục vụ được
+              khoảng một nửa.
+        \item Chỉ $\sim$10\% người dùng có mua hàng $\Rightarrow$ nhãn dương = \textbf{cart + purchase}.
+      \end{itemize}
+    \column{0.5\textwidth}
+      \textbf{Thông tin sản phẩm và thời gian}
+      \begin{itemize}
+        \item \texttt{category\_code} thiếu 33\%, \texttt{item\_type} thiếu 71\% $\Rightarrow$ content-based dùng
+              \texttt{category\_id}, thương hiệu, khoảng giá.
+        \item Đột biến lưu lượng 14–17/11 (khuyến mãi, không phải bot). Bỏ đi làm NDCG@10 validation giảm
+              0,161 $\to$ 0,120 $\Rightarrow$ \textbf{giữ nguyên}.
+        \item Dữ liệu tháng 10 giúp FP-Growth nhưng làm ALS kém đi $\Rightarrow$ ALS chỉ dùng tháng 11.
+      \end{itemize}
+  \end{columns}
+\end{frame}
+
+% ================================================================ 5
+\begin{frame}{Kiến trúc hệ gợi ý lai}
+  \centering
+  \begin{tikzpicture}[
+      font=\footnotesize, node distance=4mm and 9mm,
+      user/.style={draw=accent, rounded corners=3pt, fill=accent!8, minimum width=27mm, minimum height=8mm, align=center},
+      mod/.style={draw=muted, rounded corners=3pt, fill=white, minimum height=8mm, align=left, text width=56mm, font=\scriptsize},
+      router/.style={draw=accent, fill=accent, text=white, rounded corners=4pt, minimum height=38mm, minimum width=17mm, align=center, font=\footnotesize\bfseries},
+      arr/.style={-{Stealth[length=2mm]}, accent, thick}]
+    \node[router] (r) {Bộ\\định\\tuyến};
+    \node[user, left=of r, yshift=14mm] (g) {Khách / chưa có\\lịch sử, có phiên};
+    \node[user, left=of r] (n) {Thành viên mới\\(0 lịch sử mua)};
+    \node[user, left=of r, yshift=-14mm] (m) {Thành viên cũ\\(1–4 / $\ge$5 tương tác)};
+    \node[mod, right=of r, yshift=14mm] (s) {\textbf{Theo phiên:} co-visitation, Item2Vec\\$\to$ LightGBM re-ranker};
+    \node[mod, right=of r] (c) {\textbf{Content-based:} danh mục · thương hiệu\\· giá + điểm phổ biến};
+    \node[mod, right=of r, yshift=-14mm] (a) {\textbf{Hợp nhất thứ hạng:} ALS + content\\+ thịnh hành 7 ngày};
+    \foreach \x in {g,n,m} \draw[arr] (\x.east) -- (\x.east -| r.west);
+    \draw[arr] (r.east |- s.west) -- (s.west);
+    \draw[arr] (r.east |- c.west) -- (c.west);
+    \draw[arr] (r.east |- a.west) -- (a.west);
+    \node[mod, below=6mm of a] (f) {\textbf{Giỏ hàng:} FP-Growth\\$\to$ phổ biến cùng danh mục};
+    \node[user, left=of f, minimum width=27mm, xshift=-28mm] (cart) {Sản phẩm trong giỏ};
+    \draw[arr] (cart) -- (f);
+    \node[font=\scriptsize, text=muted, below=1mm of r] {chọn trên validation};
+  \end{tikzpicture}
+  \src{Không có lịch sử và chưa xem gì: danh sách thịnh hành 7 ngày (view 1 · cart 3 · purchase 5).}
+\end{frame}
+
+% ================================================================ 6
+\begin{frame}{Phương pháp đánh giá}
+  \centering
+  \begin{tikzpicture}[font=\footnotesize]
+    \fill[accentlight] (0,0) rectangle (8.2,0.6);
+    \fill[accent!55]  (8.2,0) rectangle (10.6,0.6);
+    \fill[accent]     (10.6,0) rectangle (13,0.6);
+    \node at (4.1,0.3) {train (lịch sử)};
+    \node[white] at (9.4,0.3) {validation};
+    \node[white] at (11.8,0.3) {test};
+    \node[below, text=muted] at (0,0) {1/11};
+    \node[below, text=muted] at (8.2,0) {17/11};
+    \node[below, text=muted] at (10.6,0) {24/11};
+    \node[below, text=muted] at (13,0) {30/11};
+  \end{tikzpicture}
+  \vspace{0.6em}
+  \begin{columns}[T]
+    \column{0.5\textwidth}
+      \begin{itemize}
+        \item Chia theo \textbf{thời gian}: mọi tham số và lựa chọn mô-đun chốt trên tuần validation, sau đó
+              \textbf{test chạy đúng một lần}.
+        \item Nhãn dương: sản phẩm được thêm giỏ / mua trong tuần.
+        \item Chỉ số chính: \textbf{HitRate@10}, NDCG@10 (định nghĩa theo bài giảng L8).
+      \end{itemize}
+    \column{0.5\textwidth}
+      \begin{itemize}
+        \item Khoảng tin cậy 95\% bằng \textbf{bootstrap} (theo phiên/giỏ khi truy vấn tương quan).
+        \item So sánh hai hệ thống: \textbf{bootstrap cặp} trên cùng người dùng, báo cáo $\Delta$, CI, $p$.
+        \item Báo cáo \textbf{theo nhóm người dùng}: chưa có lịch sử / 1–4 / $\ge$5 tương tác.
+      \end{itemize}
+  \end{columns}
+\end{frame}
+
+% ================================================================ 7
+\begin{frame}{Thành viên: ALS, content-based và bộ định tuyến}
+  \begin{columns}[T]
+    \column{0.5\textwidth}
+      \begin{itemize}
+        \item \textbf{ALS} (implicit): view 1 · cart 3 · purchase 5; 128 nhân tố, $\alpha = 20$.
+        \item \textbf{Content-based}: hồ sơ = trung bình vector (danh mục, thương hiệu, khoảng giá),
+              cosine + $\beta \cdot$ phổ biến.
+        \item \textbf{Hợp nhất thứ hạng} (weighted reciprocal rank):
+              $\displaystyle s(i) = \sum_m \frac{w_m}{c + \mathrm{rank}_m(i)}$
+        \item \textbf{Bộ định tuyến}: mỗi nhóm (1–4, $\ge$5 tương tác) dùng mô-đun tốt nhất của nhóm
+              trên validation; chưa có lịch sử $\to$ thịnh hành.
+      \end{itemize}
+    \column{0.48\textwidth}
+      \begin{tikzpicture}
+        \begin{axis}[
+            xbar=1pt, scale only axis, width=0.6\linewidth, height=4.6cm, bar width=4pt,
+            xmin=0, xmax=0.36, xlabel={HitRate@10 (test)}, xlabel style={font=\scriptsize},
+            symbolic y coords={all,heavy,light,unseen}, ytick={all,heavy,light,unseen},
+            yticklabels={Tất cả,{\gex{}5 tương tác},{1–4 tương tác},Chưa có lịch sử}, y tick label style={font=\scriptsize}, x tick label style={font=\tiny},
+            area legend, legend cell align=left,
+            legend style={font=\tiny, at={(0.5,-0.2)}, anchor=north, legend columns=2, draw=none, column sep=4pt},
+            enlarge y limits=0.18, axis x line*=bottom, axis y line*=left, xmajorgrids, grid style={muted!30}]
+          \addplot[fill=muted, draw=none] coordinates {(0.187,all) (0.189,heavy) (0.174,light) (0.188,unseen)};
+          \addplot[fill=accentlight, draw=none] coordinates {(0.253,all) (0.299,heavy) (0.221,light) (0.188,unseen)};
+          \addplot[fill=accent!70, draw=none] coordinates {(0.259,all) (0.309,heavy) (0.226,light) (0.188,unseen)};
+          \addplot[fill=accent, draw=none] coordinates {(0.257,all) (0.302,heavy) (0.246,light) (0.188,unseen)};
+          \legend{Phổ biến theo danh mục, ALS, Router, Router chọn lại}
+        \end{axis}
+      \end{tikzpicture}
+  \end{columns}
+\end{frame}
+
+% ================================================================ 8
+\begin{frame}{Kết quả: người dùng đăng nhập}
+  \centering
+  \num{0,259}{Router · HitRate@10\\{\scriptsize CI [0,251; 0,268]}}\hfill
+  \num{+0,072}{so với phổ biến theo danh mục (0,187)\\{\scriptsize $p<0{,}001$}}\hfill
+  \num{+0,006}{so với ALS đơn lẻ (0,253)\\{\scriptsize $p<0{,}001$}}\hfill
+  \num{10.101}{người dùng test\\{\scriptsize có thêm giỏ / mua}}
+  \vspace{1.4em}
+  \begin{itemize}
+    \item Nhóm $\ge$5 tương tác hưởng lợi nhiều nhất: 0,309 so với 0,189 của baseline.
+    \item Nhóm chưa có lịch sử (34\%): bộ định tuyến \textbf{không có gì để cá nhân hoá} $\to$ thịnh hành, 0,188.
+    \item Hợp nhất ALS + content chỉ thêm +0,006 so với ALS: ALS là phần chính.
+  \end{itemize}
+  \src{Tuần test 24–30/11, mẫu 5\% người dùng; mọi lựa chọn chốt trên validation 17–23/11.}
+\end{frame}
+
+% ================================================================ 9
+\begin{frame}{Kiểm tra độ bền: chỉ tính sản phẩm mới}
+  \begin{columns}[T]
+    \column{0.52\textwidth}
+      \textbf{Câu hỏi:} mô hình có hơn một “lời nhắc” sản phẩm người dùng đã xem không?
+      \begin{itemize}
+        \item Bỏ khỏi nhãn và khỏi danh sách gợi ý mọi sản phẩm người dùng \textbf{đã tương tác} trước tuần test
+              (danh sách được bù từ phía dưới).
+        \item 20\% nhãn test là sản phẩm đã biết, nhưng \hl{58\%} gợi ý đúng của Router là sản phẩm đã biết.
+        \item Router so với thịnh hành: \textbf{+0,001} ($p=0{,}39$) — lợi thế gần như biến mất.
+        \item \textbf{Chọn lại} mô-đun trên validation theo giao thức này: ALS + content + \textbf{thịnh hành}
+              (1:1:1) cho nhóm có lịch sử.
+      \end{itemize}
+    \column{0.45\textwidth}
+      \renewcommand{\arraystretch}{1.2}\small
+      \begin{tabular}{@{}lcc@{}}
+        \toprule
+        HitRate@10 & Tiêu chuẩn & Sp mới\\
+        \midrule
+        \textbf{Router chọn lại} & 0,257 & \textbf{0,171}\\
+        Router cũ & 0,259 & 0,155\\
+        Thịnh hành 7 ngày & 0,172 & 0,153\\
+        \bottomrule
+      \end{tabular}
+      \vspace{0.8em}
+
+      {\small Sp mới: chọn lại hơn bộ cũ \textbf{+0,016} và hơn thịnh hành \textbf{+0,017} ($p<0{,}001$);
+      giao thức tiêu chuẩn gần như không đổi ($-0{,}002$, $p=0{,}79$).\par}
+      \vspace{0.4em}
+      {\small\color{accent}$\Rightarrow$ Demo dùng bộ định tuyến chọn lại.\par}
+  \end{columns}
+\end{frame}
+
+% ================================================================ 10
+\begin{frame}{Khách vãng lai: đoán sản phẩm tiếp theo trong phiên}
+  \begin{columns}[T]
+    \column{0.5\textwidth}
+      \begin{itemize}
+        \item \textbf{Co-visitation}: đếm cặp sản phẩm xuất hiện gần nhau trong phiên, trọng số theo thời gian.
+        \item \textbf{Item2Vec} (Word2Vec trên chuỗi phiên) + \textbf{side info}: chèn token danh mục, thương hiệu
+              $\to$ +35\% HitRate@10 cho Item2Vec.
+        \item \textbf{LightGBM re-ranker} (LambdaRank) trên ứng viên của hai mô hình: thứ hạng, độ tương tự,
+              số bước từ lần xem trước, giá, độ phổ biến, tỉ lệ thêm giỏ.
+        \item 89.460 truy vấn từ 20.000 phiên test.
+      \end{itemize}
+    \column{0.48\textwidth}
+      \begin{tikzpicture}
+        \begin{axis}[
+            xbar, bar shift=0pt, scale only axis, width=0.42\linewidth, height=3.6cm, bar width=9pt,
+            xmin=0, xmax=0.42, xlabel={HitRate@10 (test)}, xlabel style={font=\scriptsize},
+            symbolic y coords={a,b,c,d}, ytick={a,b,c,d}, y tick label style={text width=2.6cm, align=right}, yticklabels={{Co-visitation},{Co-vis \ra{} Item2Vec},{+ 3 sp xem lại lên đầu},{LightGBM re-ranker}},
+            y tick label style={font=\scriptsize, align=right}, x tick label style={font=\tiny},
+            nodes near coords={\pgfmathprintnumber[fixed, precision=3, zerofill, use comma, assume math mode=true]{\pgfplotspointmeta}}, nodes near coords style={font=\scriptsize\bfseries},
+            every node near coord/.append style={/pgf/number format/.cd, fixed, precision=3, use comma},
+            enlarge y limits=0.2, axis x line*=bottom, axis y line*=left, xmajorgrids, grid style={muted!30}]
+          \addplot[fill=muted, draw=none] coordinates {(0.262,a) (0.276,b) (0.315,c)};
+          \addplot[fill=accent, draw=none] coordinates {(0.345,d)};
+        \end{axis}
+      \end{tikzpicture}
+      {\scriptsize LightGBM hơn co-visitation \textbf{+0,083} [+0,080; +0,086]. Trần candidate recall: 0,527.\par}
+  \end{columns}
+\end{frame}
+
+% ================================================================ 11
+\begin{frame}{Người dùng chưa có lịch sử: thịnh hành $\to$ theo phiên}
+  \begin{columns}[T]
+    \column{0.5\textwidth}
+      \begin{itemize}
+        \item Bộ định tuyến chỉ nhìn lịch sử \textbf{trước} tuần test, nên 34\% người dùng chỉ nhận thịnh hành.
+        \item Nhưng \textbf{99,5\%} trong số họ đã xem ít nhất một sản phẩm trước lần thêm giỏ đầu tiên.
+        \item Truy vấn = các sản phẩm đã xem trước lần thêm giỏ đầu; nhãn = sản phẩm thêm giỏ/mua từ đó.
+        \item 99,6\% thêm giỏ đúng sản phẩm vừa xem: đưa chúng lên đầu đạt 0,99 — đúng nhưng hiển nhiên,
+              nên demo tách hàng \textbf{“Xem lại”}.
+      \end{itemize}
+    \column{0.48\textwidth}
+      \begin{tikzpicture}
+        \begin{axis}[
+            xbar, bar shift=0pt, scale only axis, width=0.45\linewidth, height=3.4cm, bar width=9pt,
+            xmin=0, xmax=0.5, xlabel={HitRate@10, chỉ sản phẩm mới (n = 672)}, xlabel style={font=\scriptsize},
+            symbolic y coords={a,b,c,d}, ytick={a,b,c,d}, y tick label style={text width=2.6cm, align=right}, yticklabels={{Thịnh hành (router)},{Co-vis \ra{} Item2Vec},{Co-visitation},{LightGBM re-ranker}},
+            y tick label style={font=\scriptsize}, x tick label style={font=\tiny},
+            nodes near coords={\pgfmathprintnumber[fixed, precision=3, zerofill, use comma, assume math mode=true]{\pgfplotspointmeta}}, nodes near coords style={font=\scriptsize\bfseries},
+            every node near coord/.append style={/pgf/number format/.cd, fixed, precision=3, use comma},
+            enlarge y limits=0.2, axis x line*=bottom, axis y line*=left, xmajorgrids, grid style={muted!30}]
+          \addplot[fill=muted, draw=none] coordinates {(0.185,a) (0.372,b) (0.405,d)};
+          \addplot[fill=accent, draw=none] coordinates {(0.379,c)};
+        \end{axis}
+      \end{tikzpicture}
+      {\scriptsize Co-visitation (chọn trên validation) hơn thịnh hành \textbf{+0,195} [+0,156; +0,234],
+      $p<0{,}001$: gấp $\sim$2 lần. LightGBM học trên tuần validation nên không tham gia bước chọn.\par}
+  \end{columns}
+\end{frame}
+
+% ================================================================ 12
+\begin{frame}{Giỏ hàng: thường được mua cùng}
+  \begin{columns}[T]
+    \column{0.5\textwidth}
+      \begin{itemize}
+        \item Giỏ = sản phẩm thêm giỏ / mua trong cùng phiên.
+        \item \textbf{FP-Growth} (mlxtend): luật sản phẩm $\to$ sản phẩm phổ biến cùng danh mục $\to$ luật danh mục
+              $\to$ thịnh hành.
+        \item Đánh giá \textbf{leave-one-out}: bỏ một sản phẩm khỏi giỏ test, xem hệ thống có gợi ý lại được không.
+        \item Thứ tự dự phòng quan trọng: đặt luật danh mục lên trước làm HitRate@10 giảm còn 0,227.
+        \item Demo tách rõ \textbf{luật thật} và phần \textbf{bổ sung}.
+      \end{itemize}
+    \column{0.48\textwidth}
+      \begin{tikzpicture}
+        \begin{axis}[
+            xbar, bar shift=0pt, scale only axis, width=0.36\linewidth, height=3.2cm, bar width=9pt,
+            xmin=0, xmax=0.38, xlabel={HitRate@10 (leave-one-out, test)}, xlabel style={font=\scriptsize},
+            symbolic y coords={a,b,c,d}, ytick={a,b,c,d}, y tick label style={text width=2.6cm, align=right}, yticklabels={{Phổ biến toàn sàn},{FP-Growth (luật danh mục trước)},{Phổ biến cùng danh mục},{FP-Growth (cùng danh mục trước)}},
+            y tick label style={font=\scriptsize}, x tick label style={font=\tiny},
+            nodes near coords={\pgfmathprintnumber[fixed, precision=3, zerofill, use comma, assume math mode=true]{\pgfplotspointmeta}}, nodes near coords style={font=\scriptsize\bfseries},
+            every node near coord/.append style={/pgf/number format/.cd, fixed, precision=3, use comma},
+            enlarge y limits=0.2, axis x line*=bottom, axis y line*=left, xmajorgrids, grid style={muted!30}]
+          \addplot[fill=muted, draw=none] coordinates {(0.135,a) (0.227,b) (0.247,c)};
+          \addplot[fill=accent, draw=none] coordinates {(0.308,d)};
+        \end{axis}
+      \end{tikzpicture}
+      {\scriptsize +0,062 so với phổ biến cùng danh mục (+25\%).\par}
+  \end{columns}
+\end{frame}
+
+% ================================================================ 13
+\begin{frame}{Demo: khách vãng lai và thành viên cũ}
+  \begin{columns}[T]
+    \column{0.49\textwidth}\centering
+      \includegraphics[width=\linewidth,trim=150 0 150 40,clip]{img/guest.jpg}\\[0.3em]
+      {\scriptsize Bấm \textbf{Xem} $\to$ phiên tăng $\to$ gợi ý theo phiên (LightGBM) đổi ngay}
+    \column{0.49\textwidth}\centering
+      \includegraphics[width=\linewidth,trim=150 0 150 40,clip]{img/member.jpg}\\[0.3em]
+      {\scriptsize Nhãn tím: thứ hạng của sản phẩm trong ALS / content / thịnh hành}
+  \end{columns}
+  \src{Streamlit · \texttt{streamlit run app.py} · khung “Hệ thống đã làm gì”: nhóm người dùng $\to$ luật định tuyến
+       $\to$ mô-đun $\to$ nguồn ứng viên.}
+\end{frame}
+
+% ================================================================ 14
+\begin{frame}{Demo: chuyển giao khởi đầu lạnh và trang đánh giá}
+  \begin{columns}[T]
+    \column{0.42\textwidth}
+      \begin{itemize}
+        \item \textbf{Đăng ký từ phiên}: khách thành thành viên mới, hồ sơ content-based dựng từ các sản phẩm vừa xem.
+        \item Thành viên chưa có lịch sử chuyển sang gợi ý theo phiên ngay khi có lượt xem.
+        \item Giỏ hàng cố định bên phải với “Mua kèm” từ FP-Growth.
+        \item \textbf{Trang Đánh giá}: số liệu test, khoảng tin cậy, các kiểm tra độ bền.
+        \item \textbf{Chế độ thuyết trình} 7 bước (\texttt{?present=1}).
+      \end{itemize}
+    \column{0.56\textwidth}\centering
+      \includegraphics[width=\linewidth,trim=150 270 150 40,clip]{img/eval.jpg}\\[0.4em]
+      \includegraphics[width=\linewidth,trim=150 520 150 90,clip]{img/presenter.jpg}
+  \end{columns}
+\end{frame}
+
+% ================================================================ 15
+\begin{frame}{Hạn chế}
+  \begin{itemize}
+    \item \textbf{Đánh giá offline}, một tuần test, mẫu 5\% người dùng; không phải A/B test. Mọi sản phẩm chưa tương tác
+          bị coi là “không phù hợp”, nên điểm tuyệt đối thấp hơn thực tế.
+    \item \textbf{Thiên lệch phổ biến}: $\sim$90\% gợi ý nằm trong top 1\% sản phẩm, độ phủ catalog $\approx$ 2,6\%.
+    \item Lợi thế của nhóm có lịch sử phần lớn đến từ gợi ý lại; trên sản phẩm mới chỉ còn +0,017 so với thịnh hành.
+    \item Người dùng chưa có lịch sử: kết quả “chỉ sản phẩm mới” dựa trên 672 người, đo tại một thời điểm
+          (lần thêm giỏ đầu tiên).
+    \item Dữ liệu không có tên / ảnh sản phẩm; demo hiển thị thương hiệu + danh mục.
+    \item Trần candidate recall 0,527 giới hạn mọi bộ xếp hạng lại theo phiên.
+  \end{itemize}
+\end{frame}
+
+% ================================================================ 16
+\begin{frame}{Kết luận và hướng phát triển}
+  \begin{columns}[T]
+    \column{0.5\textwidth}
+      \textbf{Kết luận}
+      \begin{itemize}
+        \item Mỗi mô-đun vượt baseline mạnh nhất của nó, có ý nghĩa thống kê:
+          \begin{itemize}
+            \item Thành viên: 0,257 so với 0,187 (+38\%)
+            \item Khách: 0,345 so với 0,262 (+32\%)
+            \item Mua cùng: 0,308 so với 0,247 (+25\%)
+            \item Chưa có lịch sử, có phiên: 0,379 so với 0,185
+          \end{itemize}
+        \item Đánh giá theo nhóm và kiểm tra “chỉ sản phẩm mới” làm thay đổi lựa chọn mô-đun.
+      \end{itemize}
+    \column{0.5\textwidth}
+      \textbf{Hướng phát triển}
+      \begin{itemize}
+        \item Xếp lại có đa dạng (MMR) để giảm thiên lệch phổ biến; báo cáo đánh đổi độ chính xác – độ phủ.
+        \item Cải thiện bước sinh ứng viên theo phiên (thêm ALS làm nguồn ứng viên).
+        \item Gộp nhóm chưa có lịch sử vào một đánh giá chung với bộ định tuyến.
+        \item Tinh chỉnh ALS và trọng số hợp nhất theo giao thức sản phẩm mới.
+        \item Thử nghiệm online (A/B) nếu có điều kiện.
+      \end{itemize}
+  \end{columns}
+\end{frame}
+
+% ================================================================ 17
+\begin{frame}[plain]
+  \centering\vspace{3em}
+  {\fontsize{28}{32}\selectfont\color{accent}\bfseries Cảm ơn thầy cô và các bạn!\par}
+  \vspace{1em}
+  {\large Hỏi \& đáp\par}
+  \vspace{2em}
+  {\small\color{muted} Mã nguồn, kết quả và demo: \texttt{src/}, \texttt{results/}, \texttt{app.py}\par}
+\end{frame}
+
+\end{document}
