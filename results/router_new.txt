@@ -1,0 +1,38 @@
+######## STAGE 1 – module per group, validation 2019-11-17 → 2019-11-24, new products only (ndcg@10 / hit@10)
+                                               unseen            light            heavy
+PopularRecent                         0.0835 / 0.1824  0.0704 / 0.1528  0.0469 / 0.1142
+PopularByCategory                     0.0835 / 0.1824  0.0606 / 0.1229  0.0427 / 0.0947
+ALS                                   0.0835 / 0.1824  0.0669 / 0.1379  0.0599 / 0.1328
+ContentBased                          0.0835 / 0.1824  0.0696 / 0.1447  0.0601 / 0.1341
+Fusion(ALS×1, Content×1)              0.0835 / 0.1824  0.0754 / 0.1491  0.0705 / 0.1536
+Fusion(ALS×2, Content×1)              0.0835 / 0.1824  0.0754 / 0.1491  0.0679 / 0.1469
+Fusion(ALS×1, Content×2)              0.0835 / 0.1824  0.0765 / 0.1560  0.0672 / 0.1479
+Fusion(ALS×1, Trending×1)             0.0835 / 0.1824  0.0860 / 0.1784  0.0668 / 0.1562
+Fusion(ALS×2, Trending×1)             0.0835 / 0.1824  0.0766 / 0.1516  0.0672 / 0.1454
+Fusion(ALS×1, Trending×2)             0.0835 / 0.1824  0.0780 / 0.1622  0.0542 / 0.1286
+Fusion(Content×1, Trending×1)         0.0835 / 0.1824  0.0796 / 0.1603  0.0596 / 0.1457
+Fusion(Content×2, Trending×1)         0.0835 / 0.1824  0.0767 / 0.1553  0.0605 / 0.1402
+Fusion(Content×1, Trending×2)         0.0835 / 0.1824  0.0781 / 0.1628  0.0544 / 0.1286
+Fusion(ALS×1, Content×1, Trending×1)  0.0835 / 0.1824  0.0862 / 0.1765  0.0716 / 0.1619
+ROUTING CHOSEN (new products only): {'unseen': 'PopularRecent', 'light': 'Fusion(ALS×1, Content×1, Trending×1)', 'heavy': 'Fusion(ALS×1, Content×1, Trending×1)'}
+ROUTING BEFORE (standard protocol):  {'unseen': 'PopularRecent', 'light': 'Fusion(ALS×2, Content×1)', 'heavy': 'Fusion(ALS×2, Content×1)'}
+
+######## STAGE 2 – test 2019-11-24 → end (single run), both protocols
+
+-- protocol 'all'
+  Router (mới)   n=10101  hit@10 0.2572 [0.2488, 0.2660]  ndcg@10 0.1364  unseen:0.1877  light:0.2463  heavy:0.3020
+  Router (cũ)    n=10101  hit@10 0.2589 [0.2504, 0.2680]  ndcg@10 0.1428  unseen:0.1877  light:0.2257  heavy:0.3094
+  PopularRecent  n=10101  hit@10 0.1723 [0.1648, 0.1796]  ndcg@10 0.0796  unseen:0.1877  light:0.1809  heavy:0.1610
+  Router (mới) - Router (cũ)   hit@10: -0.0017 [-0.0060, +0.0026] p=0.792
+  Router (mới) - Router (cũ)   ndcg@10: -0.0064 [-0.0087, -0.0043] p=1.000
+  Router (mới) - PopularRecent hit@10: +0.0849 [+0.0781, +0.0919] p=0.000
+  Router (mới) - PopularRecent ndcg@10: +0.0568 [+0.0529, +0.0611] p=0.000
+
+-- protocol 'new'
+  Router (mới)   n= 8429  hit@10 0.1705 [0.1627, 0.1791]  ndcg@10 0.0828  unseen:0.1877  light:0.1692  heavy:0.1561
+  Router (cũ)    n= 8429  hit@10 0.1545 [0.1473, 0.1623]  ndcg@10 0.0768  unseen:0.1877  light:0.1367  heavy:0.1308
+  PopularRecent  n= 8429  hit@10 0.1533 [0.1458, 0.1613]  ndcg@10 0.0722  unseen:0.1877  light:0.1482  heavy:0.1253
+  Router (mới) - Router (cũ)   hit@10: +0.0160 [+0.0112, +0.0208] p=0.000
+  Router (mới) - Router (cũ)   ndcg@10: +0.0060 [+0.0038, +0.0082] p=0.000
+  Router (mới) - PopularRecent hit@10: +0.0172 [+0.0114, +0.0227] p=0.000
+  Router (mới) - PopularRecent ndcg@10: +0.0106 [+0.0075, +0.0135] p=0.000

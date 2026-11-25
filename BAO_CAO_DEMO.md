@@ -126,11 +126,34 @@ thịnh hành 7 ngày một cách có ý nghĩa**; vẫn hơn phổ biến theo 
 0,125; *ít lịch sử* thịnh hành 0,148 > Router 0,137. Bộ định tuyến được chọn trên validation theo giao thức tiêu chuẩn
 (và ALS được chọn với `filter_seen: null`, tức cố ý gợi ý lại) – chọn lại trên validation theo giao thức này là bước tiếp theo.
 
+### 6.1 Chọn lại bộ định tuyến theo giao thức "chỉ sản phẩm mới"
+
+`src/run_router_new.py`: trên tuần **validation** (17–23/11) chấm mọi ứng viên bằng giao thức chỉ sản phẩm mới, chọn mô-đun tốt nhất
+mỗi nhóm theo ndcg@10 (cùng tiêu chí với `run_router.py`); ứng viên gồm các mô-đun cũ cộng các phép hợp nhất với thịnh hành
+7 ngày. Cấu hình ALS / content-based giữ nguyên. Test chạy **một lần** → `results/router_new.{txt,json}`.
+
+- Validation chọn: *chưa có lịch sử* → thịnh hành 7 ngày (không đổi); *ít* và *nhiều lịch sử* →
+  **ALS + content-based + thịnh hành** (hợp nhất thứ hạng 1:1:1), thay cho ALS×2 + content-based.
+
+| Test, HitRate@10 | Tiêu chuẩn | Chỉ sản phẩm mới |
+|---|---|---|
+| **Router chọn lại** | 0,257 | **0,171** |
+| Router cũ | 0,259 | 0,155 |
+| Thịnh hành 7 ngày | 0,172 | 0,153 |
+
+- Chỉ sản phẩm mới: Router chọn lại hơn Router cũ **+0,016** [+0,011; +0,021] và hơn thịnh hành **+0,017** [+0,011; +0,023],
+  đều p < 0,001.
+- Giao thức tiêu chuẩn: hit@10 −0,002 (không có ý nghĩa, p = 0,79), ndcg@10 −0,006. Nhóm *ít lịch sử* tăng ở cả hai giao thức
+  (tiêu chuẩn 0,246 so với 0,226).
+- Demo hiện **vẫn dùng bộ định tuyến cũ** (`results/router.json`); muốn dùng bản mới thì cập nhật `routing` trong
+  `results/router.json` theo `results/router_new.json` rồi build lại artifacts – cần nhóm thống nhất.
+
 Trang **Đánh giá** của demo có mục "Chỉ tính sản phẩm mới" hiển thị các số liệu trên (đọc từ `results/summary.json`).
 
 ## 7. Hạn chế còn lại và việc nên làm tiếp
 
-1. **Chọn lại mô-đun và cấu hình ALS theo giao thức "chỉ sản phẩm mới"** (trên validation), rồi test một lần.
+1. **Quyết định dùng bộ định tuyến chọn lại** cho demo/báo cáo; có thể chỉnh tiếp tham số ALS (`filter_seen`, `alpha`) theo
+   giao thức mới trên validation.
 2. **Cá nhân hoá nhóm chưa có lịch sử (34%)**: dùng tín hiệu trong phiên (mô hình theo phiên đạt 0,345 trên phiên khách)
    thay cho "thịnh hành"; cần điều chỉnh giao thức đánh giá.
 3. **Thiên lệch phổ biến**: thử xếp lại có đa dạng (MMR), báo cáo đánh đổi độ chính xác – độ phủ – độ mới.

@@ -18,6 +18,7 @@ import html
 import json
 import math
 import pickle
+import re
 import sys
 import time
 from collections import Counter
@@ -76,8 +77,15 @@ REASON_BADGE = {"Bạn đã xem trước đó": ("Xem lại", "gray"),
 RULE = "Thường được mua cùng"
 
 
+FUSION_PART = {"ALS": "ALS", "Content": "content-based", "Trending": "thịnh hành"}
+
+
 def module_name(key: str) -> str:
-    return "ALS + content-based (hợp nhất thứ hạng)" if key.startswith("Fusion") else MODULE_NAME.get(key, key)
+    """'Fusion(ALS×1, Content×1, Trending×1)' -> 'ALS + content-based + thịnh hành (hợp nhất thứ hạng)'."""
+    if key.startswith("Fusion"):
+        parts = re.findall(r"(ALS|Content|Trending)×\d+", key)
+        return " + ".join(FUSION_PART[x] for x in parts) + " (hợp nhất thứ hạng)"
+    return MODULE_NAME.get(key, key)
 
 
 # ---------------------------------------------------------------- product presentation
@@ -730,7 +738,7 @@ def ci_bars(rows, best: str, height: int = 230):
     st.altair_chart((bars + whisk + text).properties(height=height), width="stretch")
 
 
-def new_items_section(ni: dict):
+def new_items_section(ni: dict, rn: dict | None = None):
     """'New products only' protocol (src/run_new_items.py): does the gain survive once re-recommending
     products the user already interacted with no longer counts?"""
     std, new = ni["protocols"]["all"], ni["protocols"]["new"]
@@ -738,22 +746,34 @@ def new_items_section(ni: dict):
             "Bỏ khỏi nhãn test và khỏi danh sách gợi ý mọi sản phẩm người dùng đã tương tác trước tuần test "
             "(danh sách được bù từ phía dưới). Người dùng chỉ mua lại sản phẩm cũ bị loại; người chưa có lịch sử giữ nguyên.")
     d_pr, d_pc = new["Router-PopularRecent"], new["Router-PopularByCategory"]
-    m1, m2, m3 = st.columns(3)
-    m1.metric("Nhãn test là sản phẩm đã biết", f"{ni['positives_seen_share']:.0%}",
-              f"{ni['users_only_seen_share']:.0%} người dùng chỉ mua lại sản phẩm cũ", delta_color="off", delta_arrow="off", border=True)
-    m2.metric("Gợi ý đúng của Router là sản phẩm đã biết", f"{ni['router_hits_seen_share']:.0%}",
-              "phần lớn lợi thế đến từ gợi ý lại", delta_color="off", delta_arrow="off", border=True)
+    cols = st.columns(4 if rn else 3)
+    cols[0].metric("Nhãn test là sản phẩm đã biết", f"{ni['positives_seen_share']:.0%}",
+                   f"{ni['users_only_seen_share']:.0%} người dùng chỉ mua lại sản phẩm cũ", delta_color="off",
+                   delta_arrow="off", border=True)
+    cols[1].metric("Gợi ý đúng của Router là sản phẩm đã biết", f"{ni['router_hits_seen_share']:.0%}",
+                   "phần lớn lợi thế đến từ gợi ý lại", delta_color="off", delta_arrow="off", border=True)
     sig = d_pr[3] < 0.05
-    m3.metric("Router vs thịnh hành 7 ngày (chỉ sản phẩm mới)", f"{d_pr[0]:+.3f}",
-              f"CI {d_pr[1]:+.3f} … {d_pr[2]:+.3f} · p={d_pr[3]:.2f}" + ("" if sig else " · không có ý nghĩa"),
-              delta_color="normal" if sig else "off", delta_arrow="auto" if sig else "off", border=True,
-              help=f"So với phổ biến theo danh mục: {d_pc[0]:+.3f} (p={d_pc[3]:.3f}).")
+    cols[2].metric("Router vs thịnh hành (chỉ sản phẩm mới)", f"{d_pr[0]:+.3f}",
+                   f"CI {d_pr[1]:+.3f} … {d_pr[2]:+.3f} · p={d_pr[3]:.2f}" + ("" if sig else " · không có ý nghĩa"),
+                   delta_color="normal" if sig else "off", delta_arrow="auto" if sig else "off", border=True,
+                   help=f"So với phổ biến theo danh mục: {d_pc[0]:+.3f} (p={d_pc[3]:.3f}).")
+    if rn:
+        dn = rn["test"]["new"]["mới-PopularRecent:hit@10"]
+        cols[3].metric("Router chọn lại vs thịnh hành (chỉ sản phẩm mới)", f"{dn[0]:+.3f}",
+                       f"CI {dn[1]:+.3f} … {dn[2]:+.3f} · p={dn[3]:.3f}", border=True,
+                       help="Mô-đun cho mỗi nhóm được chọn lại trên tuần validation theo giao thức chỉ sản phẩm mới "
+                            "(src/run_router_new.py), test chạy một lần.")
     names = ["Router", "ALS", "ContentBased", "PopularByCategory", "PopularRecent"]
     label = {"all": "Tiêu chuẩn", "new": "Chỉ sản phẩm mới"}
-    df = pd.DataFrame([{"Mô hình": NICE.get(n, MODULE_NAME.get(n, n)), "Giao thức": label[p],
-                        "HitRate@10": blk[n]["hit@10"][0], "lo": blk[n]["hit@10"][1], "hi": blk[n]["hit@10"][2]}
-                       for p, blk in (("all", std), ("new", new)) for n in names])
-    order = [NICE.get(n, MODULE_NAME.get(n, n)) for n in names]
+    rows = [{"Mô hình": NICE.get(n, MODULE_NAME.get(n, n)), "Giao thức": label[p],
+             "HitRate@10": blk[n]["hit@10"][0], "lo": blk[n]["hit@10"][1], "hi": blk[n]["hit@10"][2]}
+            for p, blk in (("all", std), ("new", new)) for n in names]
+    if rn:
+        rows += [{"Mô hình": "Router chọn lại ★", "Giao thức": label[p], "HitRate@10": rn["test"][p]["Router (mới)"]["hit@10"][0],
+                  "lo": rn["test"][p]["Router (mới)"]["hit@10"][1], "hi": rn["test"][p]["Router (mới)"]["hit@10"][2]}
+                 for p in ("all", "new")]
+    df = pd.DataFrame(rows)
+    order = (["Router chọn lại ★"] if rn else []) + [NICE.get(n, MODULE_NAME.get(n, n)) for n in names]
     base = alt.Chart(df).encode(y=alt.Y("Mô hình:N", sort=order, title=None, axis=alt.Axis(labelLimit=220)),
                                 yOffset=alt.YOffset("Giao thức:N", sort=list(label.values())))
     bars = base.mark_bar(cornerRadiusEnd=3).encode(
@@ -771,8 +791,15 @@ def new_items_section(ni: dict):
             f"- Với giao thức tiêu chuẩn Router hơn thịnh hành **{std['Router-PopularRecent'][0]:+.3f}**; "
             f"chỉ tính sản phẩm mới còn **{d_pr[0]:+.3f}** ({'có' if sig else 'không có'} ý nghĩa thống kê).\n"
             f"- Router vẫn hơn phổ biến theo danh mục **{d_pc[0]:+.3f}** (p={d_pc[3]:.3f}).\n"
-            "- Nhóm *ít lịch sử*: thịnh hành tốt hơn mô-đun đang được chọn. Bộ định tuyến được chọn trên validation "
-            "theo giao thức tiêu chuẩn; chọn lại theo giao thức này là bước cải thiện tiếp theo.")
+            + ("- Nhóm *ít lịch sử*: thịnh hành tốt hơn mô-đun đang được chọn. Bộ định tuyến được chọn trên validation "
+               "theo giao thức tiêu chuẩn; chọn lại theo giao thức này là bước cải thiện tiếp theo." if not rn else
+               f"- **Chọn lại trên validation** theo giao thức này: ít/nhiều lịch sử → "
+               f"{module_name(rn['routing']['heavy'])}. "
+               f"Test (chỉ sản phẩm mới): **{rn['test']['new']['Router (mới)']['hit@10'][0]:.3f}** so với "
+               f"{rn['test']['new']['Router (cũ)']['hit@10'][0]:.3f} (cũ), hơn thịnh hành "
+               f"**{rn['test']['new']['mới-PopularRecent:hit@10'][0]:+.3f}** (p={rn['test']['new']['mới-PopularRecent:hit@10'][3]:.3f}); "
+               f"giao thức tiêu chuẩn gần như không đổi ({rn['test']['all']['mới-Router (cũ):hit@10'][0]:+.3f}, "
+               f"p={rn['test']['all']['mới-Router (cũ):hit@10'][3]:.2f})."))
 
 
 def evaluation():
@@ -838,7 +865,7 @@ def evaluation():
             "Người dùng": [g["Router"][x]["n_users"] for x in ("unseen", "light", "heavy")]}), hide_index=True, width="stretch")
 
     if "new_items" in SUMMARY:
-        new_items_section(SUMMARY["new_items"])
+        new_items_section(SUMMARY["new_items"], SUMMARY.get("router_new"))
 
     c3, c4 = st.columns(2, gap="large")
     with c3:
