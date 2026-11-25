@@ -43,6 +43,12 @@ def test_demo_flows():
     for i in (0, len(sb.options) - 1):
         [s for s in at.selectbox if s.key == "uid"][0].select_index(i).run()
         assert not at.exception
+    # the last account has no history: with a session it gets session recommendations, without one trending
+    assert any("từ phiên đang xem" in m.value for m in at.markdown) or any("từ phiên đang xem" in str(h.proto) for h in at.get("html"))
+    _btn(at, "Xoá phiên")[0].click().run()
+    assert not at.exception
+    assert any("Đang thịnh hành" in str(h.proto) for h in at.get("html")) or any("Đang thịnh hành" in m.value for m in at.markdown)
+    _btn(at, "Phiên mẫu")[0].click().run()
 
     # cart
     at.segmented_control(key="persona").set_value("Khách vãng lai").run()

@@ -659,8 +659,16 @@ def member_home(k: int, engine: str):
     rule = {"unseen": "0 tương tác", "light": f"1–{router.heavy_min - 1} tương tác",
             "heavy": f"≥ {router.heavy_min} tương tác"}[group]
     holder = st.empty()
-    if group == "unseen":
-        trending_shelf(k, "Tài khoản chưa có lịch sử nên bộ định tuyến chỉ có thể dùng độ phổ biến.")
+    module = module_name(A["routing"][group])
+    if group == "unseen" and ss.trail:
+        # no history, but this visit has views: the session models beat trending ~2x for these users
+        # (results/unseen.txt, new products only), so the visit replaces the trending fallback
+        src, ms = session_shelf(k, engine, "Dành riêng cho bạn · từ phiên đang xem")
+        rule, module = f"0 tương tác, phiên có {len(ss.trail)} lượt xem", f"Theo phiên · {ENGINE_NAME[engine]}"
+        steps = [("Ứng viên", " · ".join(f"{n} {s_.lower()}" for s_, n in src.most_common()))]
+    elif group == "unseen":
+        trending_shelf(k, "Tài khoản chưa có lịch sử và chưa xem gì trong phiên này nên chỉ có thể dùng độ phổ biến; "
+                          "xem vài sản phẩm để chuyển sang gợi ý theo phiên.")
         steps, ms = [("Ứng viên", f"{k} sản phẩm phổ biến nhất")], None
     else:
         recs, ranks, ms = member_recs(uid, k + 15)
@@ -685,9 +693,9 @@ def member_home(k: int, engine: str):
         steps = [("Ứng viên", " · ".join(parts + [f"{every}: {both}"]) if ranks else f"{len(recs)} sản phẩm")]
     with holder.container():
         explain([("Người dùng", f"#{uid} · {n_hist} tương tác" if uid != UNSEEN_ID else "Tài khoản mới · 0 tương tác"),
-                 ("Định tuyến", f"{rule} → nhóm {group}"),
-                 ("Mô-đun", module_name(A["routing"][group]))] + steps, ms)
-    if ss.trail:
+                 ("Định tuyến", f"{rule} → nhóm {group}" + (" → theo phiên" if group == "unseen" and ss.trail else "")),
+                 ("Mô-đun", module)] + steps, ms)
+    if ss.trail and group != "unseen":  # (unseen + session: the session shelf is already the main one)
         session_shelf(k, engine, f"Tiếp tục phiên · vì bạn vừa xem {meta(ss.trail[-1])['title']}")
 
 
@@ -779,7 +787,7 @@ def shop():
                 "- Kết quả offline trên tuần 24–30/11/2019, mẫu 5% người dùng; không phải A/B test.\n"
                 "- Nhãn đánh giá gồm cả tương tác lặp lại, nên mô hình có xu hướng gợi ý lại sản phẩm đã xem.\n"
                 "- Dữ liệu không có tên/ảnh sản phẩm; tên hiển thị được sinh từ thương hiệu + danh mục.\n"
-                "- 34% người dùng test chưa có lịch sử nên chỉ nhận gợi ý thịnh hành.\n"
+                "- 34% người dùng test chưa có lịch sử: bộ định tuyến chỉ có thịnh hành; demo chuyển sang gợi ý theo phiên ngay khi có lượt xem.\n"
                 "- Gợi ý thiên về sản phẩm phổ biến (≈90% nằm trong top 1%, độ phủ catalog ≈2,6%).\n"
                 "- “Mua kèm” gồm luật khai phá thật và phần bổ sung theo danh mục; hai phần được tách rõ.")
 
@@ -820,6 +828,10 @@ NICE = {"covisit (chosen)": "Co-visitation", "hybrid share=2": "Co-visitation �
         "fbt (cat-rules first)": "FP-Growth (luật danh mục trước)", "popular_same_cat": "Phổ biến cùng danh mục",
         "popular_global": "Phổ biến toàn sàn", "PopularByCategory": "Phổ biến theo danh mục", "ContentBased": "Content-based",
         "ALS": "ALS", "Router": "Router (hệ lai)"}
+# the demo runs the router re-chosen by src/run_router_new.py when it exists: the original one is then "the old router"
+LIVE_NEW = bool(SUMMARY and "router_new" in SUMMARY and A.get("routing") == SUMMARY["router_new"]["routing"])
+if LIVE_NEW:
+    NICE["Router"] = "Router (bộ cũ)"
 
 
 def parse_ci(text: str) -> tuple[float, float, float]:
@@ -973,7 +985,11 @@ def evaluation():
     def kpi(col, title, v, base, base_name):
         col.metric(title, f"{v:.3f}", f"+{v - base:.3f} ({v / base - 1:+.0%}) vs baseline", border=True,
                    help=f"Baseline: {base_name} = {base:.3f} (HitRate@10)")
-    kpi(k1, "Thành viên · Router", r, b, "phổ biến theo danh mục")
+    if LIVE_NEW:  # the tile shows the router the demo actually runs (same users and protocol as the table)
+        r = SUMMARY["router_new"]["test"]["all"]["Router (mới)"]["hit@10"][0]
+        kpi(k1, "Thành viên · Router (đang chạy)", r, b, "phổ biến theo danh mục")
+    else:
+        kpi(k1, "Thành viên · Router", r, b, "phổ biến theo danh mục")
     kpi(k2, "Khách · LightGBM re-ranker", sess[s_best][0], sess[s_base][0], NICE.get(s_base, s_base))
     kpi(k3, "Mua cùng · FP-Growth", fbt[f_best][0], fbt[f_base][0], NICE.get(f_base, f_base))
     n_all, n_unseen = g["Router"]["all"]["n_users"], g["Router"]["unseen"]["n_users"]
@@ -1018,7 +1034,9 @@ def evaluation():
         st.dataframe(pd.DataFrame(table), hide_index=True, width="stretch")
         live = A.get("routing", {})
         st.caption("Demo đang dùng: " + ("bộ định tuyến **chọn lại**" if "router_new" in SUMMARY and live == SUMMARY["router_new"]["routing"]
-                                         else "bộ định tuyến theo giao thức tiêu chuẩn") + ". Số liệu bên trái là của bộ cũ.")
+                                         else "bộ định tuyến theo giao thức tiêu chuẩn") + (". Biểu đồ và bảng bên trái là của bộ cũ; "
+                                         "ô số liệu đầu trang là bộ đang chạy." if LIVE_NEW else ".")
+                   + " Nhóm chưa có lịch sử: khi phiên có lượt xem, demo dùng gợi ý theo phiên thay cho thịnh hành.")
 
     if "new_items" in SUMMARY:
         new_items_section(SUMMARY["new_items"], SUMMARY.get("router_new"))

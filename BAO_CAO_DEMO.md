@@ -180,7 +180,7 @@ Tuần test: 3.393 người chưa có lịch sử có thêm giỏ/mua; **99,5%**
   thấp hơn thịnh hành vì không gợi ý lại sản phẩm vừa xem. Vì vậy demo tách **hàng "Xem lại"** khỏi **gợi ý mới**, đúng với
   hai kết quả trên.
 - Kết luận: với nhóm chưa có lịch sử, ngay khi có một lượt xem nên chuyển từ thịnh hành sang gợi ý theo phiên (trang khách
-  của demo đã làm như vậy). Trang **Đánh giá** có mục "Người dùng chưa có lịch sử" hiển thị các số liệu này.
+  đã làm như vậy; tài khoản thành viên chưa có lịch sử nay cũng chuyển sang gợi ý theo phiên khi có lượt xem). Trang **Đánh giá** có mục "Người dùng chưa có lịch sử" hiển thị các số liệu này.
 
 ## 7. Hạn chế còn lại và việc nên làm tiếp
 
@@ -206,5 +206,6 @@ Tuần test: 3.393 người chưa có lịch sử có thêm giỏ/mua; **99,5%**
 | `e1960dd` | Chọn lại mô-đun bộ định tuyến theo giao thức đó |
 | `e4635f8` | Demo dùng bộ định tuyến chọn lại |
 | `e5d7fb6` | Nhóm chưa có lịch sử: thịnh hành so với gợi ý theo phiên (mục 6.2) |
-| (commit này) | Chế độ thuyết trình 7 bước |
+| `14b3428` | Chế độ thuyết trình 7 bước |
+| (commit này) | Thành viên chưa có lịch sử dùng phiên; ô số liệu Router hiện bộ đang chạy |
 
