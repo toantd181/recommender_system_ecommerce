@@ -188,26 +188,21 @@
 % ================================================================ 4
 \begin{frame}{Exploratory data analysis}
   \small
-  Mỗi điều tìm được trong dữ liệu dẫn tới một quyết định thiết kế:
-  \vspace{0.2em}
-
-  \renewcommand{\arraystretch}{1.0}
-  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.43\textwidth}@{\hspace{0.8em}}c@{\hspace{0.8em}}>{\raggedright\arraybackslash}p{0.43\textwidth}@{}}
-    \toprule
-    \textbf{Dữ liệu cho thấy} & & \textbf{Nhóm làm gì}\\
-    \midrule
-    \hl{34\%} user có cart/purchase ở test week chưa có history nào &
-      $\Rightarrow$ & Cần module riêng cho user mới (session-based, content-based); ALS chỉ phục vụ được user đã có history\\[0.5em]
-    Chỉ 11,8\% user có purchase, 23,4\% có cart hoặc purchase &
-      $\Rightarrow$ & Positive label = cart + purchase, vì chỉ purchase thì quá ít\\[0.5em]
-    \texttt{category\_code} thiếu 32\%, tầng \texttt{item\_type} thiếu hơn 70\% &
-      $\Rightarrow$ & Content-based dùng \texttt{category\_id}, brand và price range\\[0.5em]
-    Traffic ngày 15–17/11 gấp khoảng 3,7 lần ngày thường (promotion, không phải bot) &
-      $\Rightarrow$ & Giữ nguyên dữ liệu: bỏ đi thì ALS kém hơn (NDCG@10 trên validation 0,161 $\to$ 0,120)\\[0.5em]
-    Tháng 10 giúp FP-Growth có thêm rules nhưng làm ALS kém đi &
-      $\Rightarrow$ & ALS chỉ train trên tháng 11\\
-    \bottomrule
-  \end{tabular}
+  Những việc nhóm đã làm trong bước EDA:
+  \vspace{0.3em}
+  \begin{itemize}
+    \setlength{\itemsep}{0.45em}
+    \item Đo tỉ lệ user chưa có history ở test week (34\%), từ đó xây module riêng cho user mới
+          (session-based, content-based).
+    \item Kiểm tra mức độ thưa của purchase (chỉ 11,8\% user có purchase), nên chọn positive label là
+          cart + purchase.
+    \item Kiểm tra dữ liệu thiếu: \texttt{category\_code} thiếu 32\%, tầng \texttt{item\_type} thiếu hơn 70\%,
+          nên content-based dùng \texttt{category\_id}, brand và price range.
+    \item Điều tra traffic tăng đột biến ngày 15–17/11 (gấp khoảng 3,7 lần ngày thường, không phải bot);
+          thử bỏ đi thì ALS kém hơn (NDCG@10 trên validation 0,161 $\to$ 0,120), nên giữ nguyên dữ liệu.
+    \item So sánh việc dùng thêm dữ liệu tháng 10: giúp FP-Growth có thêm rules nhưng làm ALS kém đi,
+          nên ALS chỉ train trên tháng 11.
+  \end{itemize}
 \end{frame}
 
 % ================================================================ 5
