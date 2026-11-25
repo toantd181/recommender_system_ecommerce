@@ -52,7 +52,6 @@
 \newcommand{\num}[2]{\begin{minipage}[t]{0.23\textwidth}\centering
   {\fontsize{22}{24}\selectfont\color{accent}\bfseries #1}\\[0.2em]{\footnotesize #2}\end{minipage}}
 \newcommand{\badge}[1]{\tikz[baseline=-0.6ex]\node[circle,fill=accent,text=white,inner sep=0pt,minimum size=1.5em,font=\small\bfseries]{#1};}
-\newcommand{\src}[1]{\par\vfill{\scriptsize\color{muted} #1}}
 
 % ---------------------------------------------------------------- thông tin chung (SỬA TÊN NHÓM Ở ĐÂY)
 \title{Hệ gợi ý lai cho sàn thương mại điện tử}
@@ -164,7 +163,6 @@
     \item Không có trường nào cho biết người dùng đã đăng nhập hay chưa, hay là khách mới / thành viên cũ.
     \item Không có tên, ảnh hay mô tả sản phẩm: chỉ có mã, danh mục, thương hiệu và giá.
   \end{itemize}
-  \src{Rút gọn để vừa slide: \texttt{event\_time} bỏ ngày (2019-11-08), \texttt{category\_id} và \texttt{user\_session} cắt bớt.}
 \end{frame}
 
 % ================================================================ 3b
@@ -189,7 +187,6 @@
     \texttt{user\_session} & Mã phiên truy cập & Mô hình theo phiên (khách vãng lai); giỏ hàng cho FP-Growth\\
     \bottomrule
   \end{tabular}
-  \src{Tỉ lệ thiếu tính trên mẫu 5\% người dùng tháng 11 (3,39 triệu dòng). Các trường còn lại không thiếu.}
 \end{frame}
 
 % ================================================================ 4
@@ -240,7 +237,6 @@
     \draw[arr] (cart) -- (f);
     \node[font=\scriptsize, text=muted, below=1mm of r] {chọn trên validation};
   \end{tikzpicture}
-  \src{Không có lịch sử và chưa xem gì: danh sách thịnh hành 7 ngày (view 1 · cart 3 · purchase 5).}
 \end{frame}
 
 % ================================================================ 6
@@ -322,7 +318,6 @@
     \item Nhóm chưa có lịch sử (34\%): bộ định tuyến \textbf{không có gì để cá nhân hoá} $\to$ thịnh hành, 0,188.
     \item Hợp nhất ALS + content chỉ thêm +0,006 so với ALS: ALS là phần chính.
   \end{itemize}
-  \src{Tuần test 24–30/11, mẫu 5\% người dùng; mọi lựa chọn chốt trên validation 17–23/11.}
 \end{frame}
 
 % ================================================================ 9
@@ -461,8 +456,6 @@
       \includegraphics[width=\linewidth,trim=150 0 150 40,clip]{img/member.jpg}\\[0.3em]
       {\scriptsize Nhãn tím: thứ hạng của sản phẩm trong ALS / content / thịnh hành}
   \end{columns}
-  \src{Streamlit · \texttt{streamlit run app.py} · khung “Hệ thống đã làm gì”: nhóm người dùng $\to$ luật định tuyến
-       $\to$ mô-đun $\to$ nguồn ứng viên.}
 \end{frame}
 
 % ================================================================ 14
@@ -530,8 +523,6 @@
   {\fontsize{28}{32}\selectfont\color{accent}\bfseries Cảm ơn thầy cô và các bạn!\par}
   \vspace{1em}
   {\large Hỏi \& đáp\par}
-  \vspace{2em}
-  {\small\color{muted} Mã nguồn, kết quả và demo: \texttt{src/}, \texttt{results/}, \texttt{app.py}\par}
 \end{frame}
 
 \end{document}
