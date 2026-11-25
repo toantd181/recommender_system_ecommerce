@@ -9,6 +9,8 @@
 \setmonofont{DejaVu Sans Mono}[Scale=0.8]
 
 \usepackage{booktabs}
+\usepackage[table]{xcolor}
+\usepackage{colortbl}
 \usepackage{tikz}
 \usetikzlibrary{positioning,arrows.meta,shapes.geometric,calc,fit,backgrounds}
 \usepackage{pgfplots}
@@ -128,6 +130,63 @@
         \bottomrule
       \end{tabular}
   \end{columns}
+\end{frame}
+
+% ================================================================ 3a
+\begin{frame}{Dữ liệu trông như thế nào?}
+  \small Mỗi dòng là \textbf{một sự kiện}. Ví dụ thật: một phiên của người dùng \texttt{553376623} ngày 8/11/2019.
+  \vspace{0.3em}
+
+  \centering
+  \renewcommand{\arraystretch}{1.25}\setlength{\tabcolsep}{4pt}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}llllllrll@{}}
+    \toprule
+    \textbf{event\_time} & \textbf{event\_type} & \textbf{product\_id} & \textbf{category\_id} & \textbf{category\_code}
+      & \textbf{brand} & \textbf{price} & \textbf{user\_id} & \textbf{user\_session}\\
+    \midrule
+    12:13:33 & view & 1005115 & 2053…2655 & electronics.smartphone & apple & 915,08 & 553376623 & 00065ec1-…\\
+    12:13:54 & view & 1003317 & 2053…2655 & electronics.smartphone & apple & 946,74 & 553376623 & 00065ec1-…\\
+    12:14:41 & view & 1004249 & 2053…2655 & electronics.smartphone & apple & 739,79 & 553376623 & 00065ec1-…\\
+    \rowcolor{accent!10}12:14:59 & \textbf{cart} & 1004249 & 2053…2655 & electronics.smartphone & apple & 739,79 & 553376623 & 00065ec1-…\\
+    \rowcolor{accent!22}12:15:25 & \textbf{purchase} & 1004249 & 2053…2655 & electronics.smartphone & apple & 739,79 & 553376623 & 00065ec1-…\\
+    12:15:58 & view & 1004249 & 2053…2655 & electronics.smartphone & apple & 739,79 & 553376623 & 00065ec1-…\\
+    \bottomrule
+  \end{tabular}}
+  \vspace{0.5em}
+
+  \raggedright\small
+  \begin{itemize}
+    \item Đọc phiên này: xem 3 chiếc iPhone, \textbf{thêm vào giỏ} chiếc rẻ nhất (739,79) rồi \textbf{mua}, tất cả trong 2,5 phút.
+    \item Không có trường nào cho biết người dùng đã đăng nhập hay chưa, hay là khách mới / thành viên cũ.
+    \item Không có tên, ảnh hay mô tả sản phẩm: chỉ có mã, danh mục, thương hiệu và giá.
+  \end{itemize}
+  \src{Rút gọn để vừa slide: \texttt{event\_time} bỏ ngày (2019-11-08), \texttt{category\_id} và \texttt{user\_session} cắt bớt.}
+\end{frame}
+
+% ================================================================ 3b
+\begin{frame}{Ý nghĩa các trường và cách nhóm sử dụng}
+  \scriptsize\renewcommand{\arraystretch}{1.18}
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.15\textwidth}>{\raggedright\arraybackslash}p{0.37\textwidth}>{\raggedright\arraybackslash}p{0.43\textwidth}@{}}
+    \toprule
+    \textbf{Trường} & \textbf{Ý nghĩa} & \textbf{Dùng trong dự án}\\
+    \midrule
+    \texttt{event\_time} & Thời điểm xảy ra sự kiện & Chia train / validation / test theo thời gian; thứ tự xem trong phiên\\
+    \texttt{event\_type} & \texttt{view} (xem) · \texttt{cart} (thêm giỏ) · \texttt{purchase} (mua) & Trọng số 1 · 3 · 5 cho ALS và
+      thịnh hành; nhãn đúng khi đánh giá = cart + purchase\\
+    \texttt{product\_id} & Mã sản phẩm & Đối tượng được gợi ý\\
+    \texttt{category\_id} & Mã danh mục (luôn có) & Content-based, phổ biến theo danh mục, đặc trưng của LightGBM\\
+    \texttt{category\_code} & Tên danh mục phân cấp, vd.\ \texttt{electronics.smartphone} — \textbf{thiếu 32\%} &
+      Hiển thị trong demo, nhóm ngành hàng\\
+    \texttt{brand} & Thương hiệu — \textbf{thiếu 14\%} & Content-based; token phụ cho Item2Vec\\
+    \texttt{price} & Giá sản phẩm tại thời điểm sự kiện (trung vị 165,74) & Khoảng giá trong content-based; tỉ lệ giá
+      trong LightGBM\\
+    \texttt{user\_id} & Mã người dùng cố định, đã ẩn danh & Lịch sử, nhóm người dùng (0 / 1–4 / $\ge$5 sự kiện), ALS;
+      \texttt{visitor\_type} (lần đầu ghé)\\
+    \texttt{user\_session} & Mã phiên truy cập & Mô hình theo phiên (khách vãng lai); giỏ hàng cho FP-Growth\\
+    \bottomrule
+  \end{tabular}
+  \src{Tỉ lệ thiếu tính trên mẫu 5\% người dùng tháng 11 (3,39 triệu dòng). Các trường còn lại không thiếu.}
 \end{frame}
 
 % ================================================================ 4
