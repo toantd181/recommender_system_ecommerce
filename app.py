@@ -241,6 +241,7 @@ ss.setdefault("qv", None)                  # product open in the quick view
 ss.setdefault("search_open", False)
 ss.setdefault("from_guest", 0)             # >0: signed up from a guest session of this many views
 ss.setdefault("present", None)             # step of the scripted presenter mode, None = off
+ss.setdefault("explain", True)
 
 
 def view(pid: int):
@@ -770,7 +771,7 @@ def shop():
                    "Co-visitation": "covisit", "Item2Vec": "item2vec"}
         engines = {n: e for n, e in engines.items() if e in A}
         engine = engines[st.selectbox("Mô hình theo phiên", list(engines), help="Dùng cho gợi ý từ phiên đang xem.")]
-        st.toggle("Hiện cách hệ thống quyết định", value=True, key="explain")
+        st.toggle("Hiện cách hệ thống quyết định", key="explain")
         show_unknown = st.checkbox("Tìm cả sản phẩm chưa phân loại", value=False,
                                    help="Khoảng 44% sản phẩm không có danh mục; ẩn khỏi ô tìm kiếm cho dễ đánh giá.")
         with st.expander("Giới hạn của demo"):
