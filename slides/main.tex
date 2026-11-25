@@ -323,14 +323,12 @@
 \begin{frame}{Robustness check: new products only}
   \begin{columns}[T]
     \column{0.52\textwidth}
-      \textbf{Câu hỏi:} model có hơn một “reminder” về sản phẩm user đã xem không?
-      \begin{itemize}
-        \item Bỏ khỏi labels và khỏi recommendation lists mọi sản phẩm user đã tương tác trước test week
-              (list được refill từ phía dưới).
-        \item 20\% test labels là sản phẩm đã biết, nhưng \hl{58\%} hits của Router là sản phẩm đã biết.
-        \item Router vs trending: +0,001 ($p=0{,}39$) — lợi thế gần như biến mất.
-        \item Re-choose module trên validation theo protocol này: ALS + content + trending
-              (1:1:1) cho group có history.
+      \textbf{Câu hỏi:} model gợi ý được thứ mới, hay chỉ nhắc lại những gì user đã xem?
+      \begin{itemize}\small
+        \item Nhóm bỏ các sản phẩm user đã tương tác trước test week khỏi cả đáp án lẫn danh sách gợi ý.
+        \item Chỉ 20\% đáp án là sản phẩm cũ, nhưng tới \hl{58\%} lần Router đoán đúng lại là sản phẩm cũ.
+        \item Chỉ tính sản phẩm mới thì Router gần như ngang trending (+0,001, $p=0{,}39$).
+        \item Nên nhóm chọn lại module cho từng group trên validation: trộn ALS + content + trending, tỉ lệ 1:1:1.
       \end{itemize}
     \column{0.45\textwidth}
       \renewcommand{\arraystretch}{1.2}\small
@@ -345,10 +343,10 @@
       \end{tabular}
       \vspace{0.8em}
 
-      {\small New only: re-chosen hơn router cũ +0,016 và hơn trending +0,017 ($p<0{,}001$);
-      standard protocol gần như không đổi ($-0{,}002$, $p=0{,}79$).\par}
+      {\small Với sản phẩm mới, router chọn lại hơn router cũ 0,016 và hơn trending 0,017 ($p<0{,}001$).
+      Còn khi tính như bình thường thì gần như không đổi ($-0{,}002$, $p=0{,}79$).\par}
       \vspace{0.4em}
-      {\small\color{accent}$\Rightarrow$ Demo dùng router re-chosen.\par}
+      {\small\color{accent}$\Rightarrow$ Demo đang dùng router chọn lại.\par}
   \end{columns}
 \end{frame}
 
