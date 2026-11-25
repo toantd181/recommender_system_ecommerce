@@ -69,7 +69,7 @@ RANK = {"view": 1, "cart": 2, "purchase": 3}
 ENGINE_NAME = {"ltr": "LightGBM re-ranker", "hybrid": "Co-visitation → Item2Vec", "covisit": "Co-visitation", "item2vec": "Item2Vec"}
 MODULE_NAME = {"PopularRecent": "Thịnh hành 7 ngày", "PopularByCategory": "Phổ biến theo danh mục", "ALS": "ALS",
                "ContentBased": "Content-based"}
-SOURCE_NAME = {"ALSRecommender": "ALS", "ContentBased": "Content"}
+SOURCE_NAME = {"ALSRecommender": "ALS", "ContentBased": "Content", "PopularRecent": "Thịnh hành"}
 REASON_BADGE = {"Bạn đã xem trước đó": ("Xem lại", "gray"),
                 "Người xem sản phẩm này cũng xem": ("Người xem cùng cũng xem", "green"),
                 "Vì bạn đang xem sản phẩm tương tự": ("Tương tự (Item2Vec)", "blue"),
@@ -579,7 +579,8 @@ def member_home(k: int, engine: str):
         shelf(items, "m")
         both = sum(all(p in r for r in ranks.values()) for p in recs) if ranks else 0
         parts = [f"{name}: {sum(p in r for p in recs)}" for name, r in ranks.items()]
-        steps = [("Ứng viên", " · ".join(parts + [f"cả hai: {both}"]) if ranks else f"{len(recs)} sản phẩm")]
+        every = {2: "cả hai", 3: "cả ba"}.get(len(ranks), "tất cả")
+        steps = [("Ứng viên", " · ".join(parts + [f"{every}: {both}"]) if ranks else f"{len(recs)} sản phẩm")]
     with holder.container():
         explain([("Người dùng", f"#{uid} · {n_hist} tương tác" if uid != UNSEEN_ID else "Tài khoản mới · 0 tương tác"),
                  ("Định tuyến", f"{rule} → nhóm {group}"),
@@ -833,7 +834,7 @@ def evaluation():
 
     section("Người dùng đăng nhập", "Router vs từng mô-đun",
             "Bộ định tuyến gửi mỗi nhóm tới mô-đun tốt nhất của nhóm đó trên tuần validation.")
-    c1, c2 = st.columns([3, 2], gap="large")
+    c1, c2 = st.columns([1, 1], gap="large")
     with c1:
         names = ["Router", "ALS", "ContentBased", "PopularByCategory"]
         groups = {"unseen": "Chưa có lịch sử", "light": "Ít lịch sử (1–4)", "heavy": "Nhiều lịch sử (≥5)", "all": "Tất cả"}
@@ -859,10 +860,17 @@ def evaluation():
             "NDCG@10": [ci[n]["ndcg@10"][0] for n in names]}), hide_index=True, width="stretch",
             column_config={"HitRate@10": st.column_config.ProgressColumn(format="%.3f", min_value=0, max_value=0.3),
                            "NDCG@10": st.column_config.NumberColumn(format="%.3f")})
-        st.dataframe(pd.DataFrame({
-            "Nhóm": ["Chưa có lịch sử", "Ít lịch sử", "Nhiều lịch sử"],
-            "Mô-đun được chọn": [module_name(SUMMARY["routing"][x]) for x in ("unseen", "light", "heavy")],
-            "Người dùng": [g["Router"][x]["n_users"] for x in ("unseen", "light", "heavy")]}), hide_index=True, width="stretch")
+        grp_keys = ("unseen", "light", "heavy")
+        short = lambda key: module_name(key).replace(" (hợp nhất thứ hạng)", "")  # noqa: E731
+        table = {"Nhóm": ["Chưa có lịch sử", "Ít lịch sử", "Nhiều lịch sử"],
+                 "Mô-đun (tiêu chuẩn)": [short(SUMMARY["routing"][x]) for x in grp_keys]}
+        if "router_new" in SUMMARY:
+            table["Chọn lại (sp mới)"] = [short(SUMMARY["router_new"]["routing"][x]) for x in grp_keys]
+        table["Người dùng"] = [g["Router"][x]["n_users"] for x in grp_keys]
+        st.dataframe(pd.DataFrame(table), hide_index=True, width="stretch")
+        live = A.get("routing", {})
+        st.caption("Demo đang dùng: " + ("bộ định tuyến **chọn lại**" if "router_new" in SUMMARY and live == SUMMARY["router_new"]["routing"]
+                                         else "bộ định tuyến theo giao thức tiêu chuẩn") + ". Số liệu bên trái là của bộ cũ.")
 
     if "new_items" in SUMMARY:
         new_items_section(SUMMARY["new_items"], SUMMARY.get("router_new"))

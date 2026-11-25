@@ -45,6 +45,9 @@ def main() -> None:
     ap.add_argument("--octnov", default="data/octnov_u5.parquet")
     ap.add_argument("--chosen", default="results/experiments.json")
     ap.add_argument("--router", default="results/router.json", help="ALS/content settings + routing from run_router.py")
+    ap.add_argument("--routing", default="results/router_new.json",
+                    help="routing re-chosen for the new-products-only protocol (run_router_new.py); "
+                         "falls back to the routing in --router when the file does not exist")
     ap.add_argument("--out-dir", default="artifacts")
     ap.add_argument("--min-product-events", type=int, default=20, help="catalog shown in the demo pickers")
     ap.add_argument("--no-ltr", action="store_true", help="skip the session re-ranker (faster build)")
@@ -91,15 +94,21 @@ def main() -> None:
     pop_cat = fit("pop_by_category", PopularByCategory(7), df_users)
     modules = {"PopularRecent": artifacts["trending"], "PopularByCategory": pop_cat, "ALS": als, "ContentBased": content}
 
+    parts = {"ALS": als, "Content": content, "Trending": artifacts["trending"]}
+
     def module(name):
         if name in modules:
             return modules[name]
-        wa, wc = map(float, re.findall(r"×([\d.]+)", name))  # e.g. "Fusion(ALS×2, Content×1)"
-        return RankFusion([als, content], [wa, wc])
+        pairs = re.findall(r"(ALS|Content|Trending)×([\d.]+)", name)  # e.g. "Fusion(ALS×1, Content×1, Trending×1)"
+        return RankFusion([parts[p] for p, _ in pairs], [float(w) for _, w in pairs])
 
-    router = HybridRouter({g: module(n) for g, n in rc["routing"].items()})
+    routing, source = rc["routing"], args.router
+    if Path(args.routing).exists():
+        routing, source = json.loads(Path(args.routing).read_text())["routing"], args.routing
+    print(f"routing from {source}: {routing}")
+    router = HybridRouter({g: module(n) for g, n in routing.items()})
     router.fit(df_users)
-    artifacts["router"], artifacts["routing"] = router, rc["routing"]
+    artifacts["router"], artifacts["routing"] = router, routing
     fbt = FrequentlyBoughtTogether(min_count=chosen["fbt_min_count"])
     fbt.same_cat_first = chosen["fbt_same_cat_first"]
     fit("fbt", fbt, df_fbt)

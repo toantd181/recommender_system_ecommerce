@@ -145,15 +145,16 @@ mỗi nhóm theo ndcg@10 (cùng tiêu chí với `run_router.py`); ứng viên g
   đều p < 0,001.
 - Giao thức tiêu chuẩn: hit@10 −0,002 (không có ý nghĩa, p = 0,79), ndcg@10 −0,006. Nhóm *ít lịch sử* tăng ở cả hai giao thức
   (tiêu chuẩn 0,246 so với 0,226).
-- Demo hiện **vẫn dùng bộ định tuyến cũ** (`results/router.json`); muốn dùng bản mới thì cập nhật `routing` trong
-  `results/router.json` theo `results/router_new.json` rồi build lại artifacts – cần nhóm thống nhất.
+- **Demo dùng bộ định tuyến chọn lại**: `src/build_artifacts.py` đọc `routing` từ `results/router_new.json` nếu có
+  (tham số `--routing`), không thì dùng `results/router.json`; cấu hình ALS / content-based vẫn từ `results/router.json`
+  (file của `run_router.py` không bị sửa tay). Thẻ thành viên cũ có thêm nhãn "Thịnh hành #k"; trang Đánh giá ghi rõ demo
+  đang dùng bộ nào.
 
 Trang **Đánh giá** của demo có mục "Chỉ tính sản phẩm mới" hiển thị các số liệu trên (đọc từ `results/summary.json`).
 
 ## 7. Hạn chế còn lại và việc nên làm tiếp
 
-1. **Quyết định dùng bộ định tuyến chọn lại** cho demo/báo cáo; có thể chỉnh tiếp tham số ALS (`filter_seen`, `alpha`) theo
-   giao thức mới trên validation.
+1. Chỉnh tiếp tham số ALS (`filter_seen`, `alpha`) và trọng số hợp nhất theo giao thức mới trên validation.
 2. **Cá nhân hoá nhóm chưa có lịch sử (34%)**: dùng tín hiệu trong phiên (mô hình theo phiên đạt 0,345 trên phiên khách)
    thay cho "thịnh hành"; cần điều chỉnh giao thức đánh giá.
 3. **Thiên lệch phổ biến**: thử xếp lại có đa dạng (MMR), báo cáo đánh đổi độ chính xác – độ phủ – độ mới.
