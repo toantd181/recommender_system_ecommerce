@@ -1,0 +1,38 @@
+[  0.1 min] loaded 67,501,979 events, 3,696,117 users; fit(val) 39,094,804, val 16,652,811, fit(test) 55,747,615, test 11,754,364
+[  0.1 min] ######## STAGE 1 – validation 2019-11-17 → 2019-11-24
+[  0.1 min]   all validation scores found in results/full_users_val_cache.json
+[  0.1 min] ROUTING (standard protocol): {'unseen': 'PopularRecent', 'light': 'Fusion(ALS×1, Content×1)', 'heavy': 'Fusion(ALS×2, Content×1)'}
+[  0.1 min] ROUTING (new products only): {'unseen': 'PopularRecent', 'light': 'Fusion(ALS×1, Trending×1)', 'heavy': 'Fusion(ALS×1, Content×1, Trending×1)'}
+[  0.1 min] ######## STAGE 2 – test 2019-11-24 → end (single run)
+[  3.4 min]   fitted ALS in 196s
+[  4.0 min]   fitted ContentBased in 36s
+[  4.1 min]   fitted PopularRecent in 2s
+[  4.4 min]   fitted PopularByCategory in 18s
+[  4.4 min] -- protocol 'all'
+[  7.4 min]   Router (std)         n= 203462 hit@10 0.2623 [0.2604, 0.2642] ndcg@10 0.1428  unseen:0.1919 light:0.2145 heavy:0.3130
+[  7.5 min]   Router (new)         n= 203462 hit@10 0.2632 [0.2614, 0.2651] ndcg@10 0.1389  unseen:0.1919 light:0.2417 heavy:0.3092
+[  7.5 min]   ALS                  n= 203462 hit@10 0.2540 [0.2523, 0.2560] ndcg@10 0.1367  unseen:0.1919 light:0.1971 heavy:0.3017
+[  7.6 min]   ContentBased         n= 203462 hit@10 0.2343 [0.2324, 0.2361] ndcg@10 0.1255  unseen:0.1919 light:0.2003 heavy:0.2658
+[  7.7 min]   PopularByCategory    n= 203462 hit@10 0.1877 [0.1861, 0.1894] ndcg@10 0.0926  unseen:0.1919 light:0.1646 heavy:0.1900
+[  7.8 min]   PopularRecent        n= 203462 hit@10 0.1730 [0.1715, 0.1746] ndcg@10 0.0804  unseen:0.1919 light:0.1752 heavy:0.1616
+[  7.8 min]   Router (std) - ALS                hit@10 +0.0083 [+0.0075, +0.0090] p=0.000
+[  7.8 min]   Router (std) - PopularByCategory  hit@10 +0.0745 [+0.0730, +0.0759] p=0.000
+[  7.9 min]   Router (std) - PopularRecent      hit@10 +0.0892 [+0.0875, +0.0909] p=0.000
+[  7.9 min]   Router (new) - ALS                hit@10 +0.0093 [+0.0082, +0.0104] p=0.000
+[  8.0 min]   Router (new) - PopularByCategory  hit@10 +0.0755 [+0.0741, +0.0769] p=0.000
+[  8.0 min]   Router (new) - PopularRecent      hit@10 +0.0902 [+0.0888, +0.0918] p=0.000
+[  8.0 min]   Router (new) - Router (std)       hit@10 +0.0010 [+0.0000, +0.0020] p=0.020
+[  8.0 min] -- protocol 'new'
+[ 11.8 min]   Router (std)         n= 168370 hit@10 0.1572 [0.1555, 0.1589] ndcg@10 0.0773  unseen:0.1919 light:0.1347 heavy:0.1345
+[ 11.8 min]   Router (new)         n= 168370 hit@10 0.1754 [0.1735, 0.1770] ndcg@10 0.0846  unseen:0.1919 light:0.1764 heavy:0.1615
+[ 11.8 min]   ALS                  n= 168370 hit@10 0.1484 [0.1466, 0.1500] ndcg@10 0.0726  unseen:0.1919 light:0.1181 heavy:0.1204
+[ 11.9 min]   ContentBased         n= 168370 hit@10 0.1535 [0.1517, 0.1552] ndcg@10 0.0755  unseen:0.1919 light:0.1280 heavy:0.1286
+[ 11.9 min]   PopularByCategory    n= 168370 hit@10 0.1368 [0.1352, 0.1384] ndcg@10 0.0659  unseen:0.1919 light:0.1145 heavy:0.0974
+[ 12.0 min]   PopularRecent        n= 168370 hit@10 0.1529 [0.1512, 0.1546] ndcg@10 0.0724  unseen:0.1919 light:0.1564 heavy:0.1200
+[ 12.0 min]   Router (std) - ALS                hit@10 +0.0088 [+0.0081, +0.0096] p=0.000
+[ 12.0 min]   Router (std) - PopularByCategory  hit@10 +0.0204 [+0.0191, +0.0217] p=0.000
+[ 12.0 min]   Router (std) - PopularRecent      hit@10 +0.0043 [+0.0028, +0.0059] p=0.000
+[ 12.1 min]   Router (new) - ALS                hit@10 +0.0270 [+0.0258, +0.0282] p=0.000
+[ 12.1 min]   Router (new) - PopularByCategory  hit@10 +0.0386 [+0.0373, +0.0398] p=0.000
+[ 12.1 min]   Router (new) - PopularRecent      hit@10 +0.0225 [+0.0212, +0.0237] p=0.000
+[ 12.1 min]   Router (new) - Router (std)       hit@10 +0.0182 [+0.0171, +0.0192] p=0.000
