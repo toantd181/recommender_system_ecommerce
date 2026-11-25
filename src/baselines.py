@@ -42,8 +42,16 @@ class PopularByCategory:
             for c, g in s.groupby(level="category_id")
         }
 
-        w = weighted_scores(train)
-        ucat = w.groupby([train["user_id"], train["category_id"]]).sum()
+        if len(train) > 20_000_000:  # a full month: aggregate chunk by chunk, a single groupby needs several GB extra
+            parts = []
+            for a in range(0, len(train), 5_000_000):
+                c = train.iloc[a:a + 5_000_000]
+                parts.append(weighted_scores(c).groupby([c["user_id"], c["category_id"]]).sum())
+            ucat = pd.concat(parts).groupby(level=["user_id", "category_id"]).sum()
+            del parts
+        else:
+            w = weighted_scores(train)
+            ucat = w.groupby([train["user_id"], train["category_id"]]).sum()
         ucat = ucat.reset_index(name="w").sort_values("w", ascending=False)
         self.user_cat = ucat.drop_duplicates("user_id").set_index("user_id")["category_id"].to_dict()
 
