@@ -48,7 +48,7 @@
 
 \DeclareRobustCommand{\ra}{\ensuremath{\to}}  % robust: safe inside pgfplots tick labels
 \DeclareRobustCommand{\gex}{\ensuremath{\ge}}
-\newcommand{\hl}[1]{{\color{accent}\bfseries #1}}
+\newcommand{\hl}[1]{{\color{accent} #1}}
 \newcommand{\num}[2]{\begin{minipage}[t]{0.23\textwidth}\centering
   {\fontsize{22}{24}\selectfont\color{accent}\bfseries #1}\\[0.2em]{\footnotesize #2}\end{minipage}}
 \newcommand{\badge}[1]{\tikz[baseline=-0.6ex]\node[circle,fill=accent,text=white,inner sep=0pt,minimum size=1.5em,font=\small\bfseries]{#1};}
@@ -79,7 +79,7 @@
 
 % ================================================================ 2
 \begin{frame}{Bài toán}
-  Một sàn e-commerce cần recommend sản phẩm cho \textbf{mọi} visitor, nhưng lượng thông tin về mỗi người rất khác nhau.
+  Một sàn e-commerce cần recommend sản phẩm cho mọi visitor, nhưng lượng thông tin về mỗi người rất khác nhau.
   \vspace{0.8em}
   \begin{columns}[T]
     \column{0.24\textwidth}\centering
@@ -99,7 +99,7 @@
   \begin{itemize}
     \item Không model đơn lẻ nào tốt cho cả bốn tình huống $\Rightarrow$ \hl{hybrid recommender}: một router
           chọn module theo loại user.
-    \item Mục tiêu đo được: mỗi module phải \textbf{vượt strongest baseline} của nó trên test week, kèm confidence interval.
+    \item Mục tiêu đo được: mỗi module phải vượt strongest baseline của nó trên test week, kèm confidence interval.
   \end{itemize}
 \end{frame}
 
@@ -110,11 +110,11 @@
       \begin{itemize}
         \item Event log \texttt{view} / \texttt{cart} / \texttt{purchase} của một sàn đa ngành;
               toàn bộ tháng 11: 67,5 triệu events (9 GB).
-        \item Sample \textbf{5\% users} theo hash \texttt{user\_id}: giữ trọn history và basket của
+        \item Sample 5\% users theo hash \texttt{user\_id}: giữ trọn history và basket của
               user được chọn.
-        \item \textbf{Không có login flag}: guest = trường suy ra \texttt{visitor\_type},
-              session \textbf{first visit} của \texttt{user\_id}.
-        \item Sample theo dòng làm vỡ basket: 1.081 baskets $\ge$2 items, so với \textbf{3.312}.
+        \item Không có login flag: guest = trường suy ra \texttt{visitor\_type},
+              session first visit của \texttt{user\_id}.
+        \item Sample theo dòng làm vỡ basket: 1.081 baskets $\ge$2 items, so với 3.312.
       \end{itemize}
     \column{0.45\textwidth}
       \renewcommand{\arraystretch}{1.15}
@@ -136,7 +136,7 @@
 
 % ================================================================ 3a
 \begin{frame}{Dữ liệu trông như thế nào?}
-  \small Mỗi dòng là \textbf{một event}. Ví dụ thật: một session của user \texttt{553376623} ngày 8/11/2019.
+  \small Mỗi dòng là một event. Ví dụ thật: một session của user \texttt{553376623} ngày 8/11/2019.
   \vspace{0.3em}
 
   \centering
@@ -145,7 +145,7 @@
   \begin{tabular}{@{}llllllrll@{}}
     \toprule
     \textbf{event\_time} & \textbf{event\_type} & \textbf{product\_id} & \textbf{category\_id} & \textbf{category\_code}
-      & \textbf{brand} & \textbf{price} & \textbf{user\_id} & \textbf{user\_session}\\
+      & brand & price & user\_id & user\_session\\
     \midrule
     12:13:33 & view & 1005115 & 2053…2655 & electronics.smartphone & apple & 915,08 & 553376623 & 00065ec1-…\\
     12:13:54 & view & 1003317 & 2053…2655 & electronics.smartphone & apple & 946,74 & 553376623 & 00065ec1-…\\
@@ -159,7 +159,7 @@
 
   \raggedright\small
   \begin{itemize}
-    \item Đọc session này: view 3 chiếc iPhone, \textbf{cart} chiếc rẻ nhất (739,79) rồi \textbf{purchase}, tất cả trong 2,5 phút.
+    \item Đọc session này: view 3 chiếc iPhone, cart chiếc rẻ nhất (739,79) rồi purchase, tất cả trong 2,5 phút.
     \item Không có field nào cho biết user đã login hay chưa, hay là guest / new member / returning member.
     \item Không có tên, ảnh hay mô tả sản phẩm: chỉ có id, category, brand và price.
   \end{itemize}
@@ -177,9 +177,9 @@
       trending; positive label khi evaluate = cart + purchase\\
     \texttt{product\_id} & Mã sản phẩm & Item được recommend\\
     \texttt{category\_id} & Mã category (luôn có) & Content-based, popular by category, feature của LightGBM\\
-    \texttt{category\_code} & Tên category phân cấp, vd.\ \texttt{electronics.smartphone} — \textbf{thiếu 32\%} &
+    \texttt{category\_code} & Tên category phân cấp, vd.\ \texttt{electronics.smartphone} — thiếu 32\% &
       Hiển thị trong demo, nhóm ngành hàng\\
-    \texttt{brand} & Brand — \textbf{thiếu 14\%} & Content-based; side-info token cho Item2Vec\\
+    \texttt{brand} & Brand — thiếu 14\% & Content-based; side-info token cho Item2Vec\\
     \texttt{price} & Giá sản phẩm tại thời điểm event (median 165,74) & Price range trong content-based; price ratio
       trong LightGBM\\
     \texttt{user\_id} & User id cố định, đã anonymise & History, user groups (0 / 1–4 / $\ge$5 events), ALS;
@@ -195,10 +195,10 @@
     \column{0.5\textwidth}
       \textbf{Cold start là bài toán chính}
       \begin{itemize}
-        \item \hl{34\%} users có cart/purchase ở test week là \textbf{users with no history}.
+        \item \hl{34\%} users có cart/purchase ở test week là users with no history.
         \item Chỉ 55,7\% conversions ở test week đến từ users đã có history $\Rightarrow$ ALS chỉ phục vụ được
               khoảng một nửa.
-        \item Chỉ $\sim$10\% users có purchase $\Rightarrow$ positive label = \textbf{cart + purchase}.
+        \item Chỉ $\sim$10\% users có purchase $\Rightarrow$ positive label = cart + purchase.
       \end{itemize}
     \column{0.5\textwidth}
       \textbf{Product metadata và thời gian}
@@ -206,7 +206,7 @@
         \item \texttt{category\_code} thiếu 32\%, \texttt{item\_type} thiếu 71\% $\Rightarrow$ content-based dùng
               \texttt{category\_id}, brand, price range.
         \item Traffic spike 14–17/11 (promotion, không phải bot). Bỏ đi làm NDCG@10 trên validation giảm
-              0,161 $\to$ 0,120 $\Rightarrow$ \textbf{giữ nguyên}.
+              0,161 $\to$ 0,120 $\Rightarrow$ giữ nguyên.
         \item Dữ liệu tháng 10 giúp FP-Growth nhưng làm ALS kém đi $\Rightarrow$ ALS chỉ train trên tháng 11.
       \end{itemize}
   \end{columns}
@@ -225,14 +225,14 @@
     \node[user, left=of r, yshift=14mm] (g) {Guest / no history,\\has session};
     \node[user, left=of r] (n) {New member\\(0 purchase history)};
     \node[user, left=of r, yshift=-14mm] (m) {Returning member\\(1–4 / $\ge$5 events)};
-    \node[mod, right=of r, yshift=14mm] (s) {\textbf{Session-based:} co-visitation, Item2Vec\\$\to$ LightGBM re-ranker};
-    \node[mod, right=of r] (c) {\textbf{Content-based:} category · brand\\· price + popularity};
-    \node[mod, right=of r, yshift=-14mm] (a) {\textbf{Rank fusion:} ALS + content\\+ 7-day trending};
+    \node[mod, right=of r, yshift=14mm] (s) {Session-based: co-visitation, Item2Vec\\$\to$ LightGBM re-ranker};
+    \node[mod, right=of r] (c) {Content-based: category · brand\\· price + popularity};
+    \node[mod, right=of r, yshift=-14mm] (a) {Rank fusion: ALS + content\\+ 7-day trending};
     \foreach \x in {g,n,m} \draw[arr] (\x.east) -- (\x.east -| r.west);
     \draw[arr] (r.east |- s.west) -- (s.west);
     \draw[arr] (r.east |- c.west) -- (c.west);
     \draw[arr] (r.east |- a.west) -- (a.west);
-    \node[mod, below=6mm of a] (f) {\textbf{Cart:} FP-Growth\\$\to$ popular in same category};
+    \node[mod, below=6mm of a] (f) {Cart: FP-Growth\\$\to$ popular in same category};
     \node[user, left=of f, minimum width=27mm, xshift=-28mm] (cart) {Items in cart};
     \draw[arr] (cart) -- (f);
     \node[font=\scriptsize, text=muted, below=1mm of r] {chosen on validation};
@@ -258,16 +258,16 @@
   \begin{columns}[T]
     \column{0.5\textwidth}
       \begin{itemize}
-        \item \textbf{Temporal split}: mọi hyperparameter và lựa chọn module chốt trên validation week, sau đó
-              \textbf{test chạy đúng một lần}.
+        \item Temporal split: mọi hyperparameter và lựa chọn module chốt trên validation week, sau đó
+              test chạy đúng một lần.
         \item Positive label: item được cart / purchase trong tuần.
-        \item Metrics chính: \textbf{HitRate@10}, NDCG@10 (định nghĩa theo bài giảng L8).
+        \item Metrics chính: HitRate@10, NDCG@10 (định nghĩa theo bài giảng L8).
       \end{itemize}
     \column{0.5\textwidth}
       \begin{itemize}
-        \item 95\% confidence interval bằng \textbf{bootstrap} (cluster theo session/basket khi queries tương quan).
-        \item So sánh hai hệ thống: \textbf{paired bootstrap} trên cùng users, báo cáo $\Delta$, CI, $p$.
-        \item Báo cáo \textbf{theo user group}: no history / 1–4 / $\ge$5 events.
+        \item 95\% confidence interval bằng bootstrap (cluster theo session/basket khi queries tương quan).
+        \item So sánh hai hệ thống: paired bootstrap trên cùng users, báo cáo $\Delta$, CI, $p$.
+        \item Báo cáo theo user group: no history / 1–4 / $\ge$5 events.
       \end{itemize}
   \end{columns}
 \end{frame}
@@ -277,12 +277,12 @@
   \begin{columns}[T]
     \column{0.5\textwidth}
       \begin{itemize}
-        \item \textbf{ALS} (implicit): view 1 · cart 3 · purchase 5; 128 factors, $\alpha = 20$.
-        \item \textbf{Content-based}: user profile = trung bình vector (category, brand, price range),
+        \item ALS (implicit): view 1 · cart 3 · purchase 5; 128 factors, $\alpha = 20$.
+        \item Content-based: user profile = trung bình vector (category, brand, price range),
               cosine + $\beta \cdot$ popularity.
-        \item \textbf{Rank fusion} (weighted reciprocal rank):
+        \item Rank fusion (weighted reciprocal rank):
               $\displaystyle s(i) = \sum_m \frac{w_m}{c + \mathrm{rank}_m(i)}$
-        \item \textbf{Router}: mỗi group (1–4, $\ge$5 events) dùng module tốt nhất của group
+        \item Router: mỗi group (1–4, $\ge$5 events) dùng module tốt nhất của group
               trên validation; no history $\to$ trending.
       \end{itemize}
     \column{0.48\textwidth}
@@ -315,7 +315,7 @@
   \vspace{1.4em}
   \begin{itemize}
     \item Group $\ge$5 events hưởng lợi nhiều nhất: 0,309 so với 0,189 của baseline.
-    \item Group no history (34\%): router \textbf{không có gì để personalise} $\to$ trending, 0,188.
+    \item Group no history (34\%): router không có gì để personalise $\to$ trending, 0,188.
     \item Fusion ALS + content chỉ thêm +0,006 so với ALS: ALS là phần chính.
   \end{itemize}
 \end{frame}
@@ -326,11 +326,11 @@
     \column{0.52\textwidth}
       \textbf{Câu hỏi:} model có hơn một “reminder” về sản phẩm user đã xem không?
       \begin{itemize}
-        \item Bỏ khỏi labels và khỏi recommendation lists mọi sản phẩm user \textbf{đã tương tác} trước test week
+        \item Bỏ khỏi labels và khỏi recommendation lists mọi sản phẩm user đã tương tác trước test week
               (list được refill từ phía dưới).
         \item 20\% test labels là sản phẩm đã biết, nhưng \hl{58\%} hits của Router là sản phẩm đã biết.
-        \item Router vs trending: \textbf{+0,001} ($p=0{,}39$) — lợi thế gần như biến mất.
-        \item \textbf{Re-choose} module trên validation theo protocol này: ALS + content + \textbf{trending}
+        \item Router vs trending: +0,001 ($p=0{,}39$) — lợi thế gần như biến mất.
+        \item Re-choose module trên validation theo protocol này: ALS + content + trending
               (1:1:1) cho group có history.
       \end{itemize}
     \column{0.45\textwidth}
@@ -346,7 +346,7 @@
       \end{tabular}
       \vspace{0.8em}
 
-      {\small New only: re-chosen hơn router cũ \textbf{+0,016} và hơn trending \textbf{+0,017} ($p<0{,}001$);
+      {\small New only: re-chosen hơn router cũ +0,016 và hơn trending +0,017 ($p<0{,}001$);
       standard protocol gần như không đổi ($-0{,}002$, $p=0{,}79$).\par}
       \vspace{0.4em}
       {\small\color{accent}$\Rightarrow$ Demo dùng router re-chosen.\par}
@@ -358,10 +358,10 @@
   \begin{columns}[T]
     \column{0.5\textwidth}
       \begin{itemize}
-        \item \textbf{Co-visitation}: đếm các cặp items xuất hiện gần nhau trong session, time-weighted.
-        \item \textbf{Item2Vec} (Word2Vec trên session sequences) + \textbf{side info}: chèn category, brand tokens
+        \item Co-visitation: đếm các cặp items xuất hiện gần nhau trong session, time-weighted.
+        \item Item2Vec (Word2Vec trên session sequences) + side info: chèn category, brand tokens
               $\to$ +35\% HitRate@10 cho Item2Vec.
-        \item \textbf{LightGBM re-ranker} (LambdaRank) re-rank candidates của hai models: rank, similarity,
+        \item LightGBM re-ranker (LambdaRank) re-rank candidates của hai models: rank, similarity,
               price, popularity, cart rate.
         \item 89.460 queries từ 20.000 test sessions.
       \end{itemize}
@@ -379,9 +379,9 @@
           \addplot[fill=accent, draw=none] coordinates {(0.345,d)};
         \end{axis}
       \end{tikzpicture}
-      {\scriptsize LightGBM hơn co-visitation \textbf{+0,083} [+0,080; +0,086]. Trần candidate recall: 0,527.\par}
+      {\scriptsize LightGBM hơn co-visitation +0,083 [+0,080; +0,086]. Trần candidate recall: 0,527.\par}
       \vspace{0.4em}
-      {\small\textbf{First-visit sessions} (guest, 16\% sessions): LightGBM \textbf{0,353}, co-visitation 0,277
+      {\small First-visit sessions (guest, 16\% sessions): LightGBM 0,353, co-visitation 0,277
       $\Rightarrow$ không cần user history.\par}
   \end{columns}
 \end{frame}
@@ -391,11 +391,11 @@
   \begin{columns}[T]
     \column{0.5\textwidth}
       \begin{itemize}
-        \item Router chỉ nhìn history \textbf{trước} test week, nên 34\% users chỉ nhận trending.
-        \item Nhưng \textbf{99,5\%} trong số họ đã view ít nhất một item trước first add-to-cart.
+        \item Router chỉ nhìn history trước test week, nên 34\% users chỉ nhận trending.
+        \item Nhưng 99,5\% trong số họ đã view ít nhất một item trước first add-to-cart.
         \item Query = các items đã view trước first cart; label = items cart/purchase từ đó.
         \item 99,6\% cart đúng item vừa view: đưa chúng lên đầu đạt 0,99 — đúng nhưng hiển nhiên,
-              nên demo tách row \textbf{“Xem lại”} (revisits).
+              nên demo tách row “Xem lại” (revisits).
       \end{itemize}
     \column{0.48\textwidth}
       \begin{tikzpicture}
@@ -411,7 +411,7 @@
           \addplot[fill=accent, draw=none] coordinates {(0.379,c)};
         \end{axis}
       \end{tikzpicture}
-      {\scriptsize Co-visitation (chosen on validation) hơn trending \textbf{+0,195} [+0,156; +0,234],
+      {\scriptsize Co-visitation (chosen on validation) hơn trending +0,195 [+0,156; +0,234],
       $p<0{,}001$: gấp $\sim$2 lần. LightGBM train trên validation week nên không tham gia bước selection.\par}
   \end{columns}
 \end{frame}
@@ -422,11 +422,11 @@
     \column{0.5\textwidth}
       \begin{itemize}
         \item Basket = items cart / purchase trong cùng session.
-        \item \textbf{FP-Growth} (mlxtend): product rules $\to$ popular in same category $\to$ category rules
+        \item FP-Growth (mlxtend): product rules $\to$ popular in same category $\to$ category rules
               $\to$ trending.
-        \item Evaluation \textbf{leave-one-out}: bỏ một item khỏi test basket, xem hệ thống có recommend lại được không.
+        \item Evaluation leave-one-out: bỏ một item khỏi test basket, xem hệ thống có recommend lại được không.
         \item Thứ tự fallback quan trọng: đặt category rules lên trước làm HitRate@10 giảm còn 0,227.
-        \item Demo tách rõ \textbf{real rules} và phần \textbf{filler}.
+        \item Demo tách rõ real rules và phần filler.
       \end{itemize}
     \column{0.48\textwidth}
       \begin{tikzpicture}
@@ -451,7 +451,7 @@
   \begin{columns}[T]
     \column{0.49\textwidth}\centering
       \includegraphics[width=\linewidth,trim=150 0 150 40,clip]{img/guest.jpg}\\[0.3em]
-      {\scriptsize Bấm \textbf{Xem} $\to$ session tăng $\to$ session-based recommendations (LightGBM) đổi ngay}
+      {\scriptsize Bấm Xem $\to$ session tăng $\to$ session-based recommendations (LightGBM) đổi ngay}
     \column{0.49\textwidth}\centering
       \includegraphics[width=\linewidth,trim=150 0 150 40,clip]{img/member.jpg}\\[0.3em]
       {\scriptsize Nhãn tím: rank của item trong ALS / content / trending}
@@ -463,11 +463,11 @@
   \begin{columns}[T]
     \column{0.42\textwidth}
       \begin{itemize}
-        \item \textbf{Sign-up từ session}: guest $\to$ new member, profile dựng từ items vừa view.
+        \item Sign-up từ session: guest $\to$ new member, profile dựng từ items vừa view.
         \item Member chưa có history dùng session-based recs ngay khi có view.
         \item Cart bên phải với “Mua kèm” (FP-Growth).
-        \item \textbf{Evaluation page}: metrics, CIs, robustness checks.
-        \item \textbf{Presenter mode} 7 bước (\texttt{?present=1}).
+        \item Evaluation page: metrics, CIs, robustness checks.
+        \item Presenter mode 7 bước (\texttt{?present=1}).
       \end{itemize}
     \column{0.56\textwidth}\centering
       \includegraphics[width=\linewidth,trim=150 270 150 40,clip]{img/eval.jpg}\\[0.4em]
@@ -478,9 +478,9 @@
 % ================================================================ 15
 \begin{frame}{Limitations}
   \begin{itemize}
-    \item \textbf{Offline evaluation}, một test week, sample 5\% users; không phải A/B test. Mọi item chưa tương tác
+    \item Offline evaluation, một test week, sample 5\% users; không phải A/B test. Mọi item chưa tương tác
           bị coi là “irrelevant”, nên absolute scores thấp hơn thực tế.
-    \item \textbf{Popularity bias}: $\sim$90\% recommendations nằm trong top 1\% products, catalog coverage $\approx$ 2,6\%.
+    \item Popularity bias: $\sim$90\% recommendations nằm trong top 1\% products, catalog coverage $\approx$ 2,6\%.
     \item Lợi thế của group có history phần lớn đến từ re-recommending; trên new products chỉ còn +0,017 so với trending.
     \item Users with no history: kết quả “new products only” dựa trên 672 users, đo tại một thời điểm
           (first add-to-cart).
