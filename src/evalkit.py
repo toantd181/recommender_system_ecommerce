@@ -20,9 +20,20 @@ POSITIVE_EVENTS = ("cart", "purchase")  # purchase alone is too sparse (see prog
 GROUPS = ("unseen", "light", "heavy")
 
 
-def load_events(path: str) -> pd.DataFrame:
-    df = pd.read_parquet(path)
+def load_events(path: str, columns: list[str] | None = None) -> pd.DataFrame:
+    import pyarrow.parquet as pq
+    schema = pq.read_schema(path)
+    want = columns or schema.names
+    # low-cardinality strings stay dictionary-encoded (categorical) while loading: a full month does not fit otherwise
+    cat = [c for c in ("event_type", "brand", "category_code") if c in want and
+           str(schema.field(c).type).startswith("dictionary")]
+    df = (pq.read_table(path, columns=want, read_dictionary=cat).to_pandas() if cat
+          else pd.read_parquet(path, columns=want))
+    for c in cat:  # object (shared string refs) instead of categorical: .fillna/.map keep working unchanged
+        df[c] = df[c].astype("object")
     df["event_type"] = df["event_type"].astype("string")
+    if df["event_time"].is_monotonic_increasing:  # already in time order: skip the full-table sort copy
+        return df
     return df.sort_values("event_time", kind="stable").reset_index(drop=True)
 
 
@@ -31,6 +42,11 @@ def temporal_split(
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """train = events before test_start; test = events in [test_start, test_end)."""
     t0 = pd.Timestamp(test_start)
+    if df["event_time"].is_monotonic_increasing:  # sorted by time: slice by position (no copy of a big table)
+        times = df["event_time"].to_numpy()
+        a = int(np.searchsorted(times, t0.to_datetime64(), side="left"))
+        b = len(df) if test_end is None else int(np.searchsorted(times, pd.Timestamp(test_end).to_datetime64(), side="left"))
+        return df.iloc[:a], df.iloc[a:b]
     train = df[df["event_time"] < t0]
     test = df[df["event_time"] >= t0]
     if test_end is not None:
@@ -239,32 +255,49 @@ def evaluate(
     fit: bool = True,
     only_new: bool = False,
     pad: int = 100,
+    chunk: int = 20000,
+    keep_recs: bool = True,
 ) -> EvalResult:
     """Fit on train, score on test positives, report overall and per user group.
 
     only_new=True scores the 'new products only' protocol (see `new_only`): each model is asked for
-    max(ks) + pad items so it can refill the list after its already-seen products are removed."""
+    max(ks) + pad items so it can refill the list after its already-seen products are removed.
+
+    Users are scored `chunk` at a time (recommend, drop already-seen items, compute metrics, discard), so a
+    full month with 10^5+ test users does not hold every long recommendation list in memory at once;
+    the result is identical to scoring everyone together. keep_recs=False drops the lists afterwards."""
     if fit:
         model.fit(train)
-    truth = ground_truth(test)
-    users = list(truth)
-    if only_new:
-        recs = model.recommend(users, max(ks) + pad)
-        truth, recs = new_only(truth, recs, seen_items(train), max(ks))
-        users = list(truth)
-    else:
-        recs = model.recommend(users, max(ks))
-    groups = user_groups(train, users)
+    truth_all = ground_truth(test)
+    all_users = list(truth_all)
+    k_top = max(ks)
+    groups = user_groups(train, all_users) if not only_new else None
 
-    rows = []
-    for u in users:
-        r = recs.get(u, [])
-        row = {"user_id": u, "group": groups[u]}
-        for k in ks:
-            for m, fn in METRICS.items():
-                row[f"{m}@{k}"] = fn(r, truth[u], k)
-        rows.append(row)
+    rows, kept = [], {}
+    for a in range(0, len(all_users), chunk):
+        users = all_users[a:a + chunk]
+        t_chunk = {u: truth_all[u] for u in users}
+        if only_new:
+            recs = model.recommend(users, k_top + pad)
+            sub = train.loc[train["user_id"].isin(users), ["user_id", "product_id"]]
+            t_chunk, recs = new_only(t_chunk, recs, seen_items(sub), k_top)
+            users = list(t_chunk)
+        else:
+            recs = model.recommend(users, k_top)
+        for u in users:
+            r = recs.get(u, [])
+            row = {"user_id": u}
+            for k in ks:
+                for m, fn in METRICS.items():
+                    row[f"{m}@{k}"] = fn(r, t_chunk[u], k)
+            rows.append(row)
+            if keep_recs:
+                kept[u] = r
+        del recs
     per_user = pd.DataFrame(rows)
+    if groups is None:  # 'new only' drops users without a new positive: group the remaining ones
+        groups = user_groups(train, per_user["user_id"].tolist())
+    per_user.insert(1, "group", per_user["user_id"].map(groups))
 
     cols = [c for c in per_user.columns if "@" in c]
     by_group = per_user.groupby("group")[cols].mean().reindex(list(GROUPS))
@@ -272,7 +305,7 @@ def evaluate(
     overall = per_user[cols].mean().to_frame("all").T
     overall.insert(0, "n_users", len(per_user))
     table = pd.concat([overall, by_group.dropna(how="all")])
-    return EvalResult(name or type(model).__name__, table, per_user, recs)
+    return EvalResult(name or type(model).__name__, table, per_user, kept if keep_recs else None)
 
 
 def weighted_scores(df: pd.DataFrame) -> pd.Series:
