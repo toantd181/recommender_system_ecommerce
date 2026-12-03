@@ -136,6 +136,14 @@ PYTHONPATH=src OPENBLAS_NUM_THREADS=1 .venv/bin/python src/run_unseen.py      # 
 .venv/bin/python src/make_summary.py                                          # đưa vào trang "Đánh giá" của demo
 ```
 
+Dùng loại sự kiện và thời điểm (mô-đun "nhắc lại", `src/timetype.py`; kết quả cả tháng trong `results/timetype_full.*`):
+
+```bash
+PYTHONPATH=src OPENBLAS_NUM_THREADS=1 .venv/bin/python src/run_timetype.py                       # mẫu 5% → results/timetype.*
+PYTHONPATH=src OPENBLAS_NUM_THREADS=1 .venv/bin/python src/run_timetype.py --nov data/nov_full.parquet \
+    --routing results/full_users.json --no-intent --stage 1 --out results/timetype_full             # rồi --stage 2
+```
+
 ## Demo Streamlit
 
 ```bash

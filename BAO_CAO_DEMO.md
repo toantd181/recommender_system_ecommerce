@@ -153,6 +153,33 @@ mỗi nhóm theo ndcg@10 (cùng tiêu chí với `run_router.py`); ứng viên g
 
 Trang **Đánh giá** của demo có mục "Chỉ tính sản phẩm mới" hiển thị các số liệu trên (đọc từ `results/summary.json`).
 
+### 6.1b Dùng loại sự kiện và thời điểm: mô-đun nhắc lại (`src/timetype.py`)
+
+`event_type` và `event_time` đã được dùng (trọng số 1/3/5, giảm theo thời gian, chia train/test) nhưng chưa dùng để dự đoán
+**người dùng sẽ quay lại sản phẩm nào**. Đo trên mẫu 5% (nhãn test, quan hệ với sự kiện trước đó trên cùng sản phẩm):
+tỉ lệ quay lại sau chỉ view 0,12%, sau cart chưa mua 1,38%, sau purchase 2,64%; sự kiện cách < 1 ngày 1,29% so với 0,06% khi cách 14–31 ngày.
+
+- `RepeatModel`: xếp các sản phẩm user đã chạm theo P(cart/purchase lại trong 7 ngày | loại sự kiện mạnh nhất, độ mới).
+  Bảng xác suất học **bên trong tập huấn luyện** (cặp tính đến T−7 ngày, nhãn là 7 ngày cuối), làm mượt về tỉ lệ nền.
+  Chạy theo chunk nên vừa 67,5 triệu sự kiện.
+- `RecentIntent`: co-visitation từ các sự kiện gần nhất, trọng số theo loại và tuổi sự kiện. Chỉ thử trên mẫu 5%
+  (co-visitation Python thuần quá nặng cho cả tháng; đóng góp nhỏ, trọng số chọn = 0 ở nhóm nhiều lịch sử).
+- `src/run_timetype.py`: trọng số của các mô-đun trong `RankFusion` chọn trên validation (ndcg@10, giao thức tiêu chuẩn), test **một lần**.
+  Stage 1 và 2 chạy ở hai tiến trình (`--stage`) để khỏi hết RAM.
+
+Cả tháng 11 (`results/timetype_full.{txt,json}`, 203.462 người dùng test; trọng số nhắc lại: ít lịch sử 2, nhiều lịch sử 3):
+
+| Test, HitRate@10 | Router cũ | + nhắc lại | Chênh lệch |
+|---|---|---|---|
+| Tiêu chuẩn, tất cả | 0,2632 | **0,3176** | +0,0543 [+0,0528; +0,0557], p < 0,001 |
+| Nhiều lịch sử | 0,3092 | 0,4010 | |
+| Ít lịch sử | 0,2417 | 0,2676 | |
+| Chỉ sản phẩm mới | 0,1754 | 0,1754 | 0 (mô-đun chỉ xếp lại sản phẩm đã tương tác) |
+
+Mẫu 5% (`results/timetype.*`, `timetype_grid.*`, `timetype_selnew.*`): +0,052 ở giao thức tiêu chuẩn; chọn trọng số theo giao thức
+"chỉ sản phẩm mới" cho +0,002 (p = 0,074), không có ý nghĩa. Mức tăng nằm ở bài toán "đoán sản phẩm quay lại", không ở khám phá
+sản phẩm mới. **Demo (`app.py`) chưa dùng mô-đun này** (cần dựng lại artifacts, hiện bị chặn vì thiếu gensim trên Python 3.14).
+
 ### 6.2 Nhóm chưa có lịch sử: thịnh hành → gợi ý theo phiên
 
 Bộ định tuyến chỉ nhìn lịch sử trước tuần test nên **34%** người dùng test (chưa có lịch sử) luôn nhận danh sách thịnh hành,
