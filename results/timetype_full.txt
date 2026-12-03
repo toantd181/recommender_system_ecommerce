@@ -1,0 +1,15 @@
+[  0.2 min] loaded 67,501,979 events; fit(val) 39,094,804, val 16,652,811, fit(test) 55,747,615, test 11,754,364
+[  0.2 min] ######## STAGE 2 – test 2019-11-24 → end (single run)
+[  1.6 min]   fitted repeat in 84s
+[  6.6 min] -- protocol 'all'
+[  8.8 min]   Router (baseline)    n=203462 hit@10 0.2632 [0.2614, 0.2651] ndcg@10 0.1389  unseen:0.1919 light:0.2417 heavy:0.3092
+[  8.8 min]   Router (time+type)   n=203462 hit@10 0.3176 [0.3156, 0.3195] ndcg@10 0.1846  unseen:0.1919 light:0.2676 heavy:0.4010
+[  8.9 min]   Repeat only          n=203462 hit@10 0.2166 [0.2147, 0.2185] ndcg@10 0.1379  unseen:0.0000 light:0.1334 heavy:0.3598
+[  8.9 min]   time+type - baseline hit@10: +0.0543 [+0.0528, +0.0557] p=0.000
+[  9.0 min]   time+type - baseline ndcg@10: +0.0457 [+0.0448, +0.0466] p=0.000
+[  9.0 min] -- protocol 'new'
+[ 11.4 min]   Router (baseline)    n=168370 hit@10 0.1754 [0.1735, 0.1770] ndcg@10 0.0846  unseen:0.1919 light:0.1764 heavy:0.1615
+[ 11.4 min]   Router (time+type)   n=168370 hit@10 0.1754 [0.1735, 0.1770] ndcg@10 0.0846  unseen:0.1919 light:0.1764 heavy:0.1615
+[ 11.5 min]   Repeat only          n=168370 hit@10 0.0000 [0.0000, 0.0000] ndcg@10 0.0000  unseen:0.0000 light:0.0000 heavy:0.0000
+[ 11.5 min]   time+type - baseline hit@10: -0.0000 [-0.0000, +0.0000] p=1.000
+[ 11.5 min]   time+type - baseline ndcg@10: -0.0000 [-0.0000, +0.0000] p=1.000

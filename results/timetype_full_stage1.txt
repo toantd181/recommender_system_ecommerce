@@ -1,0 +1,18 @@
+[  0.2 min] loaded 67,501,979 events; fit(val) 39,094,804, val 16,652,811, fit(test) 55,747,615, test 11,754,364
+[  0.2 min] ######## STAGE 1 – validation 2019-11-17 → 2019-11-24, protocol 'all', ndcg@10
+[  4.9 min]   fitted repeat in 51s
+[ 10.5 min]   light: scored 5 variants
+[ 17.5 min]   heavy: scored 5 variants
+[ 17.5 min] w_intent             0
+group w_repeat        
+heavy 0         0.1622
+      1         0.2314
+      2         0.2442
+      3         0.2452
+      4         0.2446
+light 0         0.1378
+      1         0.1673
+      2         0.1701
+      3         0.1699
+      4         0.1698
+[ 17.5 min] CHOSEN (w_repeat, w_intent): {'light': (2, 0), 'heavy': (3, 0)} | baseline routing: {'unseen': 'PopularRecent', 'light': 'Fusion(ALS×1, Trending×1)', 'heavy': 'Fusion(ALS×1, Content×1, Trending×1)'}
