@@ -43,18 +43,25 @@ class ALSRecommender:
         self.threads, self.seed = threads, seed
 
     # ---- training ----------------------------------------------------------
-    def _ratings(self, train: pd.DataFrame) -> pd.DataFrame:
-        d = train[train["event_type"].isin(EVENT_WEIGHTS)]
-        counts = d.groupby("product_id")["user_id"].transform("size")
-        d = d[counts >= self.min_item_events]
-        w = d["event_type"].map(EVENT_WEIGHTS).astype("float32")
-        if self.half_life_days:
-            age = (train["event_time"].max() - d["event_time"]).dt.total_seconds() / 86400.0
-            w = w * np.power(0.5, age / self.half_life_days).astype("float32")
-        g = pd.DataFrame({"u": d["user_id"].to_numpy(), "i": d["product_id"].to_numpy(),
-                          "view": np.where(d["event_type"] == "view", w, 0.0),
-                          "other": np.where(d["event_type"] != "view", w, 0.0)})
-        g = g.groupby(["u", "i"], sort=False).sum().reset_index()
+    def _ratings(self, train: pd.DataFrame, chunk: int = 4_000_000) -> pd.DataFrame:
+        """(user, item, rating) aggregated chunk by chunk, so a full month (67M events) never needs a full copy."""
+        item_n = train["product_id"].value_counts()  # every event is view/cart/purchase, so this is the item count
+        keep_items = item_n.index[item_n.to_numpy() >= self.min_item_events].to_numpy()
+        t_max = train["event_time"].max()
+        parts = []
+        for a in range(0, len(train), chunk):
+            c = train.iloc[a:a + chunk]
+            c = c[c["event_type"].isin(EVENT_WEIGHTS) & c["product_id"].isin(keep_items)]
+            w = c["event_type"].map(EVENT_WEIGHTS).astype("float32").to_numpy()
+            if self.half_life_days:
+                age = (t_max - c["event_time"]).dt.total_seconds().to_numpy() / 86400.0
+                w = w * np.power(0.5, age / self.half_life_days).astype("float32")
+            is_view = (c["event_type"] == "view").to_numpy()
+            g = pd.DataFrame({"u": c["user_id"].to_numpy(), "i": c["product_id"].to_numpy(),
+                              "view": np.where(is_view, w, 0.0).astype("float32"),
+                              "other": np.where(~is_view, w, 0.0).astype("float32")})
+            parts.append(g.groupby(["u", "i"], sort=False).sum().reset_index())
+        g = pd.concat(parts, ignore_index=True).groupby(["u", "i"], sort=False).sum().reset_index()
         g["r"] = np.log1p(np.minimum(g["view"], self.view_cap) + g["other"]).astype("float32")
         return g[["u", "i", "r"]]
 
