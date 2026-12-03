@@ -49,6 +49,8 @@ def main() -> None:
         summary["router_new"] = json.loads((R / "router_new.json").read_text())
     if (R / "unseen.json").exists():  # users with no history: trending vs in-week browsing (src/run_unseen.py)
         summary["unseen"] = json.loads((R / "unseen.json").read_text())
+    if (R / "timetype_full.json").exists():  # repeat module: event type + time (src/run_timetype.py, full month)
+        summary["timetype"] = json.loads((R / "timetype_full.json").read_text())
     if (R / "visitor_type.json").exists():  # guest module on first visits vs returning (src/run_visitor_type.py)
         summary["visitor_type"] = json.loads((R / "visitor_type.json").read_text())
     (R / "summary.json").write_text(json.dumps(summary, indent=1, ensure_ascii=False))

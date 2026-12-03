@@ -69,7 +69,7 @@ RANK = {"view": 1, "cart": 2, "purchase": 3}
 ENGINE_NAME = {"ltr": "LightGBM re-ranker", "hybrid": "Co-visitation → Item2Vec", "covisit": "Co-visitation", "item2vec": "Item2Vec"}
 MODULE_NAME = {"PopularRecent": "Thịnh hành 7 ngày", "PopularByCategory": "Phổ biến theo danh mục", "ALS": "ALS",
                "ContentBased": "Content-based"}
-SOURCE_NAME = {"ALSRecommender": "ALS", "ContentBased": "Content", "PopularRecent": "Thịnh hành"}
+SOURCE_NAME = {"ALSRecommender": "ALS", "ContentBased": "Content", "PopularRecent": "Thịnh hành", "RepeatModel": "Nhắc lại"}
 REASON_BADGE = {"Bạn đã xem trước đó": ("Xem lại", "gray"),
                 "Người xem sản phẩm này cũng xem": ("Người xem cùng cũng xem", "green"),
                 "Vì bạn đang xem sản phẩm tương tự": ("Tương tự (Item2Vec)", "blue"),
@@ -86,6 +86,17 @@ def module_name(key: str) -> str:
         parts = re.findall(r"(ALS|Content|Trending)×\d+", key)
         return " + ".join(FUSION_PART[x] for x in parts) + " (hợp nhất thứ hạng)"
     return MODULE_NAME.get(key, key)
+
+
+def live_module_name(group: str) -> str:
+    """Module the demo runs for a group: the routing's choice, plus the repeat module (event type + time) if built in."""
+    name = module_name(A["routing"][group])
+    return name + " + nhắc lại theo loại sự kiện và thời gian" if group in A.get("repeat_weights", {}) else name
+
+
+def leaves(m) -> list:
+    """Base recommenders under a (possibly nested) RankFusion."""
+    return [x for c in m.models for x in leaves(c)] if hasattr(m, "models") else [m]
 
 
 # ---------------------------------------------------------------- product presentation
@@ -484,7 +495,7 @@ def member_recs(uid: int, n: int):
     ms = (time.perf_counter() - t) * 1000
     module = router.modules[group]
     ranks = {}
-    for m in getattr(module, "models", []):
+    for m in leaves(module) if hasattr(module, "models") else []:
         lst = m.recommend([uid], getattr(module, "depth", 50)).get(uid, [])
         ranks[SOURCE_NAME.get(type(m).__name__, type(m).__name__)] = {p: r for r, p in enumerate(lst, 1)}
     return recs, ranks, ms
@@ -659,7 +670,7 @@ def member_home(k: int, engine: str):
     rule = {"unseen": "0 tương tác", "light": f"1–{router.heavy_min - 1} tương tác",
             "heavy": f"≥ {router.heavy_min} tương tác"}[group]
     holder = st.empty()
-    module = module_name(A["routing"][group])
+    module = live_module_name(group)
     if group == "unseen" and ss.trail:
         # no history, but this visit has views: the session models beat trending ~2x for these users
         # (results/unseen.txt, new products only), so the visit replaces the trending fallback
@@ -683,7 +694,7 @@ def member_home(k: int, engine: str):
             badges += [(f"{name} #{r[p]}", "violet") for name, r in ranks.items() if p in r]
             n_new += s == 0
             items.append({"pid": p, "badges": badges})
-        section("Dành riêng cho bạn", module_name(A["routing"][group]),
+        section("Dành riêng cho bạn", live_module_name(group),
                 f"{n_new}/{len(recs)} là sản phẩm mới với người dùng này; phần còn lại họ đã tương tác "
                 "(mô hình được thưởng khi gợi ý lại, xem mục Giới hạn). Nhãn tím = thứ hạng trong từng mô hình thành phần.")
         shelf(items, "m")
@@ -963,6 +974,28 @@ def unseen_section(u: dict):
             "ngay khi có một lượt xem.")
 
 
+def timetype_section(t: dict):
+    """Repeat module (src/timetype.py, run on the full month): event type + recency -> P(come back)."""
+    a, n = t["test"]["all"], t["test"]["new"]
+    base, new_ = a["Router (baseline)"], a["Router (time+type)"]
+    d = a["time+type - baseline:hit@10"]
+    section("Dùng loại sự kiện và thời điểm", "mô-đun nhắc lại, cả tháng 11",
+            "Xếp các sản phẩm người dùng đã chạm theo xác suất quay lại cart/purchase trong 7 ngày, học từ chính dữ liệu huấn luyện "
+            "theo (loại sự kiện mạnh nhất, độ mới của sự kiện cuối). Trọng số chọn trên validation, test chạy một lần.")
+    cols = st.columns(3)
+    cols[0].metric("Router + nhắc lại (HitRate@10)", f"{new_['hit@10'][0]:.3f}",
+                   f"{base['n_users']:,} người dùng test", delta_color="off", delta_arrow="off", border=True)
+    cols[1].metric("So với router không có nhắc lại", f"{d[0]:+.3f}", f"CI {d[1]:+.3f} … {d[2]:+.3f} · p={d[3]:.3f}", border=True)
+    cols[2].metric("Chỉ sản phẩm mới", f"{n['Router (time+type)']['hit@10'][0]:.3f}",
+                   f"không đổi so với {n['Router (baseline)']['hit@10'][0]:.3f}", delta_color="off", delta_arrow="off", border=True,
+                   help="Mô-đun chỉ xếp lại sản phẩm đã tương tác, nên không thay đổi khi sản phẩm đã tương tác bị loại.")
+    st.markdown(
+        f"- Nhiều lịch sử: {base['groups_hit@10']['heavy']:.3f} → **{new_['groups_hit@10']['heavy']:.3f}**; "
+        f"ít lịch sử: {base['groups_hit@10']['light']:.3f} → **{new_['groups_hit@10']['light']:.3f}**; "
+        "chưa có lịch sử không đổi.\n"
+        "- Mức tăng là do dự đoán đúng sản phẩm người dùng sẽ quay lại; nó **không** giúp khám phá sản phẩm mới.")
+
+
 def evaluation():
     st.html(CSS)
     st.html("<div class='rs-brand'><div class='rs-logo'>📊</div><div><div class='rs-name'>Đánh giá offline</div>"
@@ -1042,6 +1075,8 @@ def evaluation():
         new_items_section(SUMMARY["new_items"], SUMMARY.get("router_new"))
     if "unseen" in SUMMARY:
         unseen_section(SUMMARY["unseen"])
+    if "timetype" in SUMMARY:
+        timetype_section(SUMMARY["timetype"])
 
     c3, c4 = st.columns(2, gap="large")
     with c3:

@@ -22,6 +22,7 @@ from fbt import FrequentlyBoughtTogether
 from item2vec import CoVisitation, CoVisitThenItem2Vec, Item2Vec
 from ltr_session import SessionLTR, fit_ranker, item_table
 from router import HybridRouter, RankFusion
+from timetype import RepeatModel
 
 DEFAULT_CHOSEN = {
     "data_users": "nov", "data_session": "nov", "data_fbt": "nov",
@@ -48,6 +49,9 @@ def main() -> None:
     ap.add_argument("--routing", default="results/router_new.json",
                     help="routing re-chosen for the new-products-only protocol (run_router_new.py); "
                          "falls back to the routing in --router when the file does not exist")
+    ap.add_argument("--timetype", default="results/timetype_full_chosen.json",
+                    help="weights of the repeat module (event type + time) per group, from run_timetype.py; "
+                         "skipped when the file does not exist")
     ap.add_argument("--out-dir", default="artifacts")
     ap.add_argument("--min-product-events", type=int, default=20, help="catalog shown in the demo pickers")
     ap.add_argument("--no-ltr", action="store_true", help="skip the session re-ranker (faster build)")
@@ -106,9 +110,18 @@ def main() -> None:
     if Path(args.routing).exists():
         routing, source = json.loads(Path(args.routing).read_text())["routing"], args.routing
     print(f"routing from {source}: {routing}")
-    router = HybridRouter({g: module(n) for g, n in routing.items()})
+    mods = {g: module(n) for g, n in routing.items()}
+    repeat_weights = {}
+    if Path(args.timetype).exists():  # the user's own items ranked by P(come back | event type, recency)
+        repeat = fit("repeat", RepeatModel(), df_users)
+        repeat_weights = {g: w[0] for g, w in json.loads(Path(args.timetype).read_text()).items() if w[0]}
+        for g, wr in repeat_weights.items():  # same nesting as src/run_timetype.py: [base module, repeat]
+            mods[g] = RankFusion([mods[g], repeat], [1.0, wr])
+        print(f"repeat module weights: {repeat_weights}")
+    router = HybridRouter(mods)
     router.fit(df_users)
     artifacts["router"], artifacts["routing"] = router, routing
+    artifacts["repeat_weights"] = repeat_weights
     fbt = FrequentlyBoughtTogether(min_count=chosen["fbt_min_count"])
     fbt.same_cat_first = chosen["fbt_same_cat_first"]
     fit("fbt", fbt, df_fbt)
