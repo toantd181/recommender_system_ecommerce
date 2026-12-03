@@ -71,6 +71,8 @@ def main() -> None:
     ap.add_argument("--routing", default="results/router_new.json")
     ap.add_argument("--out", default="results/timetype")
     ap.add_argument("--threads", type=int, default=8)
+    ap.add_argument("--select", choices=["all", "new"], default="all",
+                    help="protocol whose validation ndcg@10 picks the weights (new = 'new products only')")
     args = ap.parse_args()
 
     cfg = json.loads(Path(args.cfg).read_text())
@@ -79,13 +81,13 @@ def main() -> None:
     fit_v, val, fit_t, test = three_way_split(df, VAL_START, TEST_START)
 
     # ---- 1. validation: weights per group
-    log(f"######## STAGE 1 – validation {VAL_START} → {TEST_START}, standard protocol, ndcg@10")
+    log(f"######## STAGE 1 – validation {VAL_START} → {TEST_START}, protocol '{args.select}', ndcg@10")
     mods, repeat, intent = modules(cfg, routing, fit_v, args.threads)
     rows, scores = [], {}
     for g in ("light", "heavy"):
         base = mods[routing[g]]
         for wr, wi in itertools.product(W_REPEAT, W_INTENT):
-            res = evaluate(variant(base, repeat, intent, wr, wi), fit_v, val, fit=False, keep_recs=False)
+            res = evaluate(variant(base, repeat, intent, wr, wi), fit_v, val, fit=False, only_new=args.select == "new", keep_recs=False)
             scores[(g, wr, wi)] = gm(res, g)
             rows.append({"group": g, "w_repeat": wr, "w_intent": wi, "ndcg@10": scores[(g, wr, wi)],
                          "hit@10": gm(res, g, "hit@10")})
