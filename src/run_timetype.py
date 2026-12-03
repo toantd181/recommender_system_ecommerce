@@ -29,7 +29,7 @@ from run_full import COLS, build  # noqa: E402
 from timetype import RecentIntent, RepeatModel  # noqa: E402
 
 VAL_START, TEST_START = "2019-11-17", "2019-11-24"
-W_REPEAT, W_INTENT = (0, 0.5, 1, 2), (0, 0.5, 1)
+W_REPEAT, W_INTENT = (0, 1, 2, 3, 4), (0, 0.5, 1)
 LOG: list[str] = []
 T0 = time.time()
 
