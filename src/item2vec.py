@@ -14,7 +14,6 @@ from collections import Counter, defaultdict
 
 import numpy as np
 import pandas as pd
-from gensim.models import Word2Vec
 
 from evalkit import weighted_scores
 
@@ -97,6 +96,7 @@ class Item2Vec(SessionRecommender):
         params = dict(self.params)
         if self.side_info:  # attribute tokens triple sequence length -> widen window to compensate
             params["window"] = params["window"] * 3
+        from gensim.models import Word2Vec  # imported here so CoVisitation works without gensim installed
         self.w2v = Word2Vec(self._corpus(train, seqs), **params)
 
         kv = self.w2v.wv

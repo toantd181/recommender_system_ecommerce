@@ -1,0 +1,33 @@
+[  0.0 min] ######## STAGE 1 – validation 2019-11-17 → 2019-11-24, standard protocol, ndcg@10
+[  0.2 min]   fitted repeat in 3s
+[  0.3 min]   fitted intent in 9s
+[  1.0 min]   light: scored 12 variants
+[  1.7 min]   heavy: scored 12 variants
+[  1.7 min] w_intent           0.0     0.5     1.0
+group w_repeat                        
+heavy 0.0       0.1576  0.1351  0.1218
+      0.5       0.1987  0.1888  0.1650
+      1.0       0.2285  0.2201  0.2010
+      2.0       0.2405  0.2356  0.2249
+light 0.0       0.1449  0.1168  0.0984
+      0.5       0.1598  0.1540  0.1290
+      1.0       0.1652  0.1658  0.1574
+      2.0       0.1663  0.1671  0.1653
+[  1.7 min] CHOSEN (w_repeat, w_intent): {'light': (2, 0.5), 'heavy': (2, 0)} | baseline routing: {'unseen': 'PopularRecent', 'light': 'Fusion(ALS×1, Content×1, Trending×1)', 'heavy': 'Fusion(ALS×1, Content×1, Trending×1)'}
+[  1.7 min] ######## STAGE 2 – test 2019-11-24 → end (single run)
+[  2.0 min]   fitted repeat in 5s
+[  2.2 min]   fitted intent in 13s
+[  2.2 min] -- protocol 'all'
+[  2.3 min]   Router (baseline)    n= 10101 hit@10 0.2572 [0.2488, 0.2660] ndcg@10 0.1364  unseen:0.1877 light:0.2463 heavy:0.3020
+[  2.3 min]   Router (time+type)   n= 10101 hit@10 0.3097 [0.3011, 0.3191] ndcg@10 0.1805  unseen:0.1877 light:0.2558 heavy:0.3955
+[  2.3 min]   Repeat only          n= 10101 hit@10 0.2099 [0.2020, 0.2187] ndcg@10 0.1329  unseen:0.0000 light:0.1344 heavy:0.3541
+[  2.3 min]   Intent only          n= 10101 hit@10 0.1149 [0.1086, 0.1218] ndcg@10 0.0522  unseen:0.0000 light:0.1214 heavy:0.1839
+[  2.3 min]   time+type - baseline hit@10: +0.0525 [+0.0462, +0.0587] p=0.000
+[  2.3 min]   time+type - baseline ndcg@10: +0.0441 [+0.0402, +0.0478] p=0.000
+[  2.3 min] -- protocol 'new'
+[  2.4 min]   Router (baseline)    n=  8429 hit@10 0.1705 [0.1627, 0.1791] ndcg@10 0.0828  unseen:0.1877 light:0.1692 heavy:0.1561
+[  2.4 min]   Router (time+type)   n=  8429 hit@10 0.1692 [0.1615, 0.1776] ndcg@10 0.0824  unseen:0.1877 light:0.1587 heavy:0.1561
+[  2.4 min]   Repeat only          n=  8429 hit@10 0.0000 [0.0000, 0.0000] ndcg@10 0.0000  unseen:0.0000 light:0.0000 heavy:0.0000
+[  2.4 min]   Intent only          n=  8429 hit@10 0.0743 [0.0689, 0.0798] ndcg@10 0.0358  unseen:0.0000 light:0.1138 heavy:0.1271
+[  2.4 min]   time+type - baseline hit@10: -0.0013 [-0.0024, -0.0004] p=0.998
+[  2.4 min]   time+type - baseline ndcg@10: -0.0004 [-0.0008, -0.0000] p=0.980

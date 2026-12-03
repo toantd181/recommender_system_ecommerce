@@ -1,0 +1,55 @@
+[  0.0 min] loaded 3,391,566 events, 185,289 users; fit(val) 1,965,540, val 841,056, fit(test) 2,806,596, test 584,970
+[  0.0 min] ######## STAGE 1 – validation 2019-11-17 → 2019-11-24
+[  0.1 min]   fitted ALS in 8s
+[  0.2 min]   fitted ContentBased in 1s
+[  0.2 min]   fitted PopularRecent in 0s
+[  0.2 min]   fitted PopularByCategory in 1s
+[  0.2 min]   scored PopularRecent                             1s  std ndcg@10 unseen:0.0835 light:0.0793 heavy:0.0627 | new unseen:0.0835 light:0.0704 heavy:0.0469
+[  0.2 min]   scored PopularByCategory                         1s  std ndcg@10 unseen:0.0835 light:0.0924 heavy:0.0899 | new unseen:0.0835 light:0.0606 heavy:0.0427
+[  0.3 min]   scored ALS                                       3s  std ndcg@10 unseen:0.0835 light:0.1384 heavy:0.1662 | new unseen:0.0835 light:0.0669 heavy:0.0599
+[  0.3 min]   scored ContentBased                              3s  std ndcg@10 unseen:0.0835 light:0.1284 heavy:0.1392 | new unseen:0.0835 light:0.0696 heavy:0.0601
+[  0.4 min]   scored Fusion(ALS×1, Content×1)                  5s  std ndcg@10 unseen:0.0835 light:0.1428 heavy:0.1697 | new unseen:0.0835 light:0.0754 heavy:0.0705
+[  0.5 min]   scored Fusion(ALS×2, Content×1)                  5s  std ndcg@10 unseen:0.0835 light:0.1450 heavy:0.1732 | new unseen:0.0835 light:0.0754 heavy:0.0679
+[  0.6 min]   scored Fusion(ALS×1, Content×2)                  5s  std ndcg@10 unseen:0.0835 light:0.1402 heavy:0.1607 | new unseen:0.0835 light:0.0765 heavy:0.0672
+[  0.6 min]   scored Fusion(ALS×1, Trending×1)                 4s  std ndcg@10 unseen:0.0835 light:0.1352 heavy:0.1467 | new unseen:0.0835 light:0.0860 heavy:0.0668
+[  0.7 min]   scored Fusion(ALS×2, Trending×1)                 4s  std ndcg@10 unseen:0.0835 light:0.1377 heavy:0.1650 | new unseen:0.0835 light:0.0766 heavy:0.0672
+[  0.7 min]   scored Fusion(ALS×1, Trending×2)                 4s  std ndcg@10 unseen:0.0835 light:0.1025 heavy:0.0982 | new unseen:0.0835 light:0.0780 heavy:0.0542
+[  0.8 min]   scored Fusion(Content×1, Trending×1)             3s  std ndcg@10 unseen:0.0835 light:0.1183 heavy:0.1119 | new unseen:0.0835 light:0.0796 heavy:0.0596
+[  0.8 min]   scored Fusion(Content×2, Trending×1)             3s  std ndcg@10 unseen:0.0835 light:0.1265 heavy:0.1293 | new unseen:0.0835 light:0.0767 heavy:0.0605
+[  0.9 min]   scored Fusion(Content×1, Trending×2)             3s  std ndcg@10 unseen:0.0835 light:0.0986 heavy:0.0843 | new unseen:0.0835 light:0.0781 heavy:0.0544
+[  1.0 min]   scored Fusion(ALS×1, Content×1, Trending×1)      5s  std ndcg@10 unseen:0.0835 light:0.1449 heavy:0.1576 | new unseen:0.0835 light:0.0862 heavy:0.0716
+[  1.0 min] ROUTING (standard protocol): {'unseen': 'PopularRecent', 'light': 'Fusion(ALS×2, Content×1)', 'heavy': 'Fusion(ALS×2, Content×1)'}
+[  1.0 min] ROUTING (new products only): {'unseen': 'PopularRecent', 'light': 'Fusion(ALS×1, Content×1, Trending×1)', 'heavy': 'Fusion(ALS×1, Content×1, Trending×1)'}
+[  1.0 min] ######## STAGE 2 – test 2019-11-24 → end (single run)
+[  1.2 min]   fitted ALS in 12s
+[  1.2 min]   fitted ContentBased in 2s
+[  1.2 min]   fitted PopularRecent in 0s
+[  1.2 min]   fitted PopularByCategory in 1s
+[  1.2 min] -- protocol 'all'
+[  1.3 min]   Router (std)         n=  10101 hit@10 0.2589 [0.2504, 0.2680] ndcg@10 0.1428  unseen:0.1877 light:0.2257 heavy:0.3094
+[  1.3 min]   Router (new)         n=  10101 hit@10 0.2572 [0.2488, 0.2660] ndcg@10 0.1364  unseen:0.1877 light:0.2463 heavy:0.3020
+[  1.3 min]   ALS                  n=  10101 hit@10 0.2525 [0.2444, 0.2612] ndcg@10 0.1373  unseen:0.1877 light:0.2214 heavy:0.2987
+[  1.3 min]   ContentBased         n=  10101 hit@10 0.2326 [0.2248, 0.2415] ndcg@10 0.1254  unseen:0.1877 light:0.2136 heavy:0.2639
+[  1.3 min]   PopularByCategory    n=  10101 hit@10 0.1869 [0.1799, 0.1951] ndcg@10 0.0934  unseen:0.1877 light:0.1723 heavy:0.1895
+[  1.3 min]   PopularRecent        n=  10101 hit@10 0.1723 [0.1648, 0.1796] ndcg@10 0.0796  unseen:0.1877 light:0.1809 heavy:0.1610
+[  1.3 min]   Router (std) - ALS                hit@10 +0.0063 [+0.0032, +0.0091] p=0.000
+[  1.3 min]   Router (std) - PopularByCategory  hit@10 +0.0720 [+0.0654, +0.0786] p=0.000
+[  1.3 min]   Router (std) - PopularRecent      hit@10 +0.0866 [+0.0787, +0.0946] p=0.000
+[  1.3 min]   Router (new) - ALS                hit@10 +0.0047 [-0.0005, +0.0096] p=0.032
+[  1.3 min]   Router (new) - PopularByCategory  hit@10 +0.0703 [+0.0639, +0.0768] p=0.000
+[  1.3 min]   Router (new) - PopularRecent      hit@10 +0.0849 [+0.0781, +0.0919] p=0.000
+[  1.3 min]   Router (new) - Router (std)       hit@10 -0.0017 [-0.0060, +0.0026] p=0.792
+[  1.3 min] -- protocol 'new'
+[  1.5 min]   Router (std)         n=   8429 hit@10 0.1545 [0.1473, 0.1623] ndcg@10 0.0768  unseen:0.1877 light:0.1367 heavy:0.1308
+[  1.5 min]   Router (new)         n=   8429 hit@10 0.1705 [0.1627, 0.1791] ndcg@10 0.0828  unseen:0.1877 light:0.1692 heavy:0.1561
+[  1.5 min]   ALS                  n=   8429 hit@10 0.1457 [0.1387, 0.1534] ndcg@10 0.0727  unseen:0.1877 light:0.1310 heavy:0.1138
+[  1.5 min]   ContentBased         n=   8429 hit@10 0.1523 [0.1452, 0.1608] ndcg@10 0.0748  unseen:0.1877 light:0.1319 heavy:0.1276
+[  1.5 min]   PopularByCategory    n=   8429 hit@10 0.1343 [0.1275, 0.1421] ndcg@10 0.0645  unseen:0.1877 light:0.1071 heavy:0.0960
+[  1.5 min]   PopularRecent        n=   8429 hit@10 0.1533 [0.1458, 0.1613] ndcg@10 0.0722  unseen:0.1877 light:0.1482 heavy:0.1253
+[  1.5 min]   Router (std) - ALS                hit@10 +0.0088 [+0.0057, +0.0117] p=0.000
+[  1.5 min]   Router (std) - PopularByCategory  hit@10 +0.0202 [+0.0147, +0.0256] p=0.000
+[  1.5 min]   Router (std) - PopularRecent      hit@10 +0.0012 [-0.0062, +0.0084] p=0.391
+[  1.5 min]   Router (new) - ALS                hit@10 +0.0248 [+0.0192, +0.0300] p=0.000
+[  1.5 min]   Router (new) - PopularByCategory  hit@10 +0.0362 [+0.0310, +0.0413] p=0.000
+[  1.5 min]   Router (new) - PopularRecent      hit@10 +0.0172 [+0.0114, +0.0227] p=0.000
+[  1.5 min]   Router (new) - Router (std)       hit@10 +0.0160 [+0.0112, +0.0208] p=0.000
