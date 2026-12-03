@@ -14,6 +14,51 @@ so sánh giữa hai hệ dùng bootstrap ghép cặp.
 
 Dữ liệu **không có cờ đăng nhập**: "khách" được suy ra từ `user_id` chưa từng xuất hiện trước đó (`src/visitor_type.py`).
 
+## Các phương pháp đã dùng
+
+### Mô hình gợi ý
+
+| Phương pháp | Dùng cho | Cách hoạt động | Tham số chính | Mã nguồn |
+|---|---|---|---|---|
+| Thịnh hành 7 ngày (`PopularRecent`) | đối chứng; nhóm chưa có lịch sử | xếp sản phẩm theo số tương tác trong 7 ngày gần nhất | cửa sổ 7 ngày | `baselines.py` |
+| Phổ biến theo danh mục (`PopularByCategory`) | đối chứng | sản phẩm phổ biến trong danh mục người dùng đã quan tâm; nhóm chưa lịch sử rơi về thịnh hành | cửa sổ 7 ngày | `baselines.py` |
+| ALS cho phản hồi ngầm | thành viên có lịch sử | phân rã ma trận người dùng × sản phẩm; rating = log(1 + min(Σview, 3) + Σcart/purchase), trọng số view 1 / cart 3 / purchase 5, giảm theo tuổi sự kiện | 128 chiều, điều chuẩn 0,2, α = 20 (độ tin cậy c = 1 + α·r), bán rã 7 ngày, sản phẩm < 3 sự kiện bị bỏ, không lọc sản phẩm đã xem | `als.py`, `run_als.py` |
+| Theo nội dung (`ContentBased`) | thành viên mới / ít lịch sử | vector one-hot (danh mục \| thương hiệu \| nhóm giá) chuẩn hoá L2; hồ sơ người dùng = tổng vector sản phẩm; điểm = cosine + β·độ phổ biến | trọng số thương hiệu 1,0, giá 0,5 (10 khoảng log giá), β = 1, 5.000 sản phẩm phổ biến 7 ngày | `content_based.py` |
+| Kết hợp thứ hạng (`RankFusion`) | ghép các mô-đun | điểm = Σ w_m / (10 + hạng_m), mỗi mô-đun đóng góp 50 sản phẩm đầu | c = 10, độ sâu 50, trọng số chọn trên validation | `router.py` |
+| Bộ định tuyến (`HybridRouter`) | chọn mô-đun theo nhóm | nhóm theo số sự kiện trước tuần test: chưa có (0) / ít (1–4) / nhiều (≥5); mỗi nhóm một mô-đun chọn bằng ndcg@10 trên validation | ngưỡng nhiều lịch sử = 5 | `router.py`, `run_router*.py` |
+| **Nhắc lại** (`RepeatModel`) | thành viên có lịch sử | xếp sản phẩm người dùng đã chạm (31 ngày gần nhất) theo P(cart/purchase lại trong 7 ngày \| loại sự kiện mạnh nhất, nhóm độ mới); bảng xác suất học trong tập huấn luyện (cặp tính đến T−7 ngày, nhãn 7 ngày cuối), làm mượt về tỉ lệ nền; đưa vào RankFusion như một thành viên | 5 nhóm độ mới [0,1) [1,3) [3,7) [7,14) [14,31) ngày; tiên nghiệm 100; 30 sản phẩm / người dùng; trọng số 2 (ít LS), 3 (nhiều LS) | `timetype.py`, `run_timetype.py` |
+| `RecentIntent` (chỉ thử trên mẫu 5%) | thành viên có lịch sử | co-visitation từ các sự kiện gần nhất, trọng số = trọng số loại sự kiện × 0,5^(tuổi/3 ngày) | 14 ngày, 8 sự kiện cuối | `timetype.py` |
+| Co-visitation | khách (theo phiên) | đếm cặp sản phẩm cách nhau ≤ 3 bước trong phiên, phiên gần đây nặng hơn; truy vấn từ sản phẩm gần nhất | cửa sổ 3, giảm 0,7 / bước, 3 sản phẩm cuối, 50 láng giềng, có trọng số thời gian | `item2vec.py` |
+| Item2Vec | khách (theo phiên) | Word2Vec trên chuỗi sản phẩm của phiên, thêm token danh mục và thương hiệu | 64 chiều; truy vấn 5 sản phẩm cuối; hybrid dành 2 chỗ cho Item2Vec | `item2vec.py` |
+| LightGBM xếp hạng lại | khách (theo phiên) | LambdaRank xếp lại ứng viên (30 co-visitation + 30 Item2Vec + 10 xem lại) bằng 14 đặc trưng: hạng/điểm co-visitation, độ tương đồng/hạng Item2Vec, xem lại, số bước kể từ lần xem, cùng danh mục, cùng thương hiệu, tỉ lệ giá, độ phổ biến, tỉ lệ thêm giỏ, độ dài phiên, số ứng viên | học từ 72.552 truy vấn tuần validation; candidate recall 0,527 | `ltr_session.py` |
+| FP-Growth (mua kèm) | giỏ hàng | luật kết hợp trên giỏ (sản phẩm thêm giỏ/mua cùng phiên); thứ tự: luật theo sản phẩm → phổ biến cùng danh mục → luật theo danh mục → thịnh hành | mlxtend; cấu hình cuối: ngưỡng đếm 2, luật khai thác từ tháng 10–11 | `fbt.py`, `run_fbt.py` |
+
+### Phương pháp đánh giá và thống kê
+
+| Thành phần | Nội dung |
+|---|---|
+| Chia dữ liệu | theo thời gian: huấn luyện trước 17/11, validation 17–23/11 (chọn siêu tham số, mô-đun, trọng số), test 24–30/11 chạy **một lần** sau khi huấn luyện lại trên dữ liệu trước 24/11 |
+| Nhãn dương | sản phẩm được thêm giỏ hoặc mua trong tuần đánh giá |
+| Độ đo | HitRate@10 (có ít nhất một sản phẩm đúng trong top-10), NDCG@10 (chuẩn hoá theo số nhãn, tối đa 10) |
+| Giao thức chuẩn | nhãn gồm cả sản phẩm người dùng đã tương tác trước đó |
+| Giao thức "chỉ sản phẩm mới" | loại sản phẩm đã tương tác khỏi cả nhãn lẫn danh sách gợi ý, danh sách bổ sung cho đủ 10 (đo khả năng khám phá) |
+| Nhóm người dùng | theo số sự kiện trước tuần đánh giá (0 / 1–4 / ≥5); "khách" = phiên mà `user_id` chưa từng xuất hiện (`visitor_type.py`) |
+| Khoảng tin cậy | bootstrap 95%, gom theo phiên khi các truy vấn tương quan |
+| So sánh hai hệ | bootstrap ghép cặp trên cùng người dùng: Δ, CI, p |
+| Leave-one-out (giỏ hàng) | bỏ một sản phẩm khỏi giỏ, kiểm tra hệ có gợi ý lại được nó không |
+| Truy vấn theo phiên | mọi tiền tố của 20.000 phiên test → sản phẩm kế tiếp (89.460 truy vấn) |
+| Chạy cả tháng trên 14 GB RAM | mã hoá từ điển cột chuỗi, băm `user_session`, cắt theo vị trí thời gian, gom theo khối (ALS, nhắc lại, phổ biến theo danh mục, chấm điểm), hai giai đoạn ở hai tiến trình riêng |
+
+### Mô-đun được chọn cho từng nhóm (cả tháng 11, trên validation)
+
+| Nhóm | Theo giao thức chuẩn | Theo giao thức "chỉ sản phẩm mới" | + nhắc lại (trọng số) |
+|---|---|---|---|
+| Chưa có lịch sử | thịnh hành 7 ngày | thịnh hành 7 ngày | không |
+| Ít lịch sử (1–4) | ALS + content (1 : 1) | ALS + thịnh hành (1 : 1) | 2 |
+| Nhiều lịch sử (≥5) | ALS ×2 + content | ALS + content + thịnh hành (1 : 1 : 1) | 3 |
+
+Nhóm chưa có lịch sử nhưng đã xem sản phẩm trong phiên: demo dùng gợi ý theo phiên (co-visitation) thay cho thịnh hành (mục 4).
+
 ## 1. Người dùng có lịch sử – cả tháng 11 (n = 203.462)
 
 Nhóm theo số sự kiện trước tuần test: chưa có lịch sử (0, 66.435 người), ít (1–4, 23.147), nhiều (≥5, 113.880).
