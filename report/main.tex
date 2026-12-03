@@ -179,7 +179,10 @@ Loại sự kiện và thời gian đã được dùng ở trọng số 1/3/5, g
 Trên mẫu 5\%, với các sản phẩm người dùng đã chạm tới, xác suất họ thêm giỏ hoặc mua lại trong tuần kiểm tra là 0,12\% nếu trước đó chỉ xem, 1,38\% nếu đã thêm giỏ chưa mua và 2,64\% nếu đã mua;
 nếu sự kiện cuối cách chưa đến 1 ngày là 1,29\%, và 0,06\% nếu cách 14--31 ngày. Trong các sản phẩm được thêm giỏ hoặc mua ở tuần kiểm tra, 80,3\% là sản phẩm người dùng chưa từng thấy.
 
-\textbf{RepeatModel} xếp các sản phẩm người dùng đã tương tác trong 31 ngày gần nhất theo $P(\text{quay lại trong 7 ngày}\mid \text{loại sự kiện mạnh nhất},\ \text{nhóm độ mới})$,
+\textbf{RepeatModel} xếp các sản phẩm người dùng đã tương tác trong 31 ngày gần nhất theo xác suất
+\[
+  P\bigl(\text{quay lại trong 7 ngày}\ \big|\ \text{loại sự kiện mạnh nhất},\ \text{nhóm độ mới}\bigr),
+\]
 với nhóm độ mới là $[0,1),[1,3),[3,7),[7,14),[14,31)$ ngày. Bảng xác suất được học \emph{bên trong tập huấn luyện}: tính các cặp (người dùng, sản phẩm) tại thời điểm $T-7$ ngày, nhãn là có thêm giỏ hoặc mua trong 7 ngày cuối của tập huấn luyện; xác suất được làm mượt về tỉ lệ nền với trọng số tiên nghiệm 100. Không dữ liệu nào của tuần đánh giá được dùng.
 Danh sách của mô-đun được đưa vào kết hợp thứ hạng như một thành viên; trọng số (0, 1, 2, 3, 4) được chọn trên tập xác thực cho từng nhóm.
 Nhóm cũng thử \textbf{RecentIntent} (co-visitation từ các sự kiện gần nhất, trọng số theo loại và tuổi sự kiện), nhưng chỉ trên mẫu 5\% vì đóng góp nhỏ và co-visitation viết bằng Python thuần quá nặng cho cả tháng.
