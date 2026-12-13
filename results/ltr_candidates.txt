@@ -1,0 +1,9 @@
+/home/khoi/Code/recsys/.venv/lib/python3.12/site-packages/lightgbm/sklearn.py:1106: LGBMDeprecationWarning: The argument 'eval_set' is deprecated, use 'eval_X' and 'eval_y' instead.
+  eval_set = _validate_eval_set_Xy(eval_set=eval_set, eval_X=eval_X, eval_y=eval_y)
+ranker: 592,578 train rows, best iteration 36, inner-val ndcg@10 0.3893
+30/30/10     test recall 0.528 | hit@10 (np.float64(0.33844765342960287), np.float64(0.32998307882236827), np.float64(0.34595117265350583)) | mrr (np.float64(0.1630569599206783), np.float64(0.1579967389169437), np.float64(0.1683378575884545))
+/home/khoi/Code/recsys/.venv/lib/python3.12/site-packages/lightgbm/sklearn.py:1106: LGBMDeprecationWarning: The argument 'eval_set' is deprecated, use 'eval_X' and 'eval_y' instead.
+  eval_set = _validate_eval_set_Xy(eval_set=eval_set, eval_X=eval_X, eval_y=eval_y)
+ranker: 2,121,805 train rows, best iteration 23, inner-val ndcg@10 0.3054
+100/100/10   test recall 0.659 | hit@10 (np.float64(0.3397604200853298), np.float64(0.3313068876250068), np.float64(0.34767085581897006)) | mrr (np.float64(0.16257152060401156), np.float64(0.15731520267486787), np.float64(0.16777784947010513))
+100/100/10 - 30/30/10: (np.float64(0.0013127666557269445), np.float64(-0.0004927775697175092), np.float64(0.003198932204358397), 0.094)

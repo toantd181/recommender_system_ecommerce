@@ -61,10 +61,12 @@ def main() -> None:
     catalog = product_catalog(df_fbt if len(df_fbt) > len(nov) else nov)
     user_hist = df_users.groupby("user_id").size()
     dense = user_hist[user_hist.between(20, 200)]
+    # pickers only offer products the session models (co-visitation / Item2Vec) know
+    sess_counts = df_sess.groupby("product_id").size()
     artifacts = {
         "settings": chosen,
         "catalog": catalog,
-        "demo_products": catalog[catalog["n_events"] >= args.min_product_events].index.tolist(),
+        "demo_products": sess_counts[sess_counts >= args.min_product_events].index.tolist(),
         "demo_users": dense.sample(min(200, len(dense)), random_state=0).index.tolist(),
         "history": df_users[df_users["user_id"].isin(dense.index)][["user_id", "event_time", "event_type", "product_id"]],
     }

@@ -1,0 +1,31 @@
+/home/khoi/Code/recsys/.venv/lib/python3.12/site-packages/lightgbm/sklearn.py:1106: LGBMDeprecationWarning: The argument 'eval_set' is deprecated, use 'eval_X' and 'eval_y' instead.
+  eval_set = _validate_eval_set_Xy(eval_set=eval_set, eval_X=eval_X, eval_y=eval_y)
+ranker: 1,526,945 train rows, best iteration 75, inner-val ndcg@10 0.3761
+base         hit@10 (np.float64(0.3435725463894478), np.float64(0.33824606297160154), np.float64(0.3484863589330068))  mrr (np.float64(0.16498217701269344), np.float64(0.1618594231537701), np.float64(0.1681279498821145))
+/home/khoi/Code/recsys/.venv/lib/python3.12/site-packages/lightgbm/sklearn.py:1106: LGBMDeprecationWarning: The argument 'eval_set' is deprecated, use 'eval_X' and 'eval_y' instead.
+  eval_set = _validate_eval_set_Xy(eval_set=eval_set, eval_X=eval_X, eval_y=eval_y)
+ranker: 1,526,945 train rows, best iteration 138, inner-val ndcg@10 0.3794
++event       hit@10 (np.float64(0.34513749161636487), np.float64(0.339973236446988), np.float64(0.3500952749712256))  mrr (np.float64(0.16544212807710462), np.float64(0.16237903073159582), np.float64(0.1684936178383104))
+/home/khoi/Code/recsys/.venv/lib/python3.12/site-packages/lightgbm/sklearn.py:1106: LGBMDeprecationWarning: The argument 'eval_set' is deprecated, use 'eval_X' and 'eval_y' instead.
+  eval_set = _validate_eval_set_Xy(eval_set=eval_set, eval_X=eval_X, eval_y=eval_y)
+ranker: 1,526,945 train rows, best iteration 194, inner-val ndcg@10 0.3829
++time        hit@10 (np.float64(0.3444556226246367), np.float64(0.33939633581670037), np.float64(0.34937542646746345))  mrr (np.float64(0.16492571833115094), np.float64(0.16184122588044147), np.float64(0.16791830004789957))
+/home/khoi/Code/recsys/.venv/lib/python3.12/site-packages/lightgbm/sklearn.py:1106: LGBMDeprecationWarning: The argument 'eval_set' is deprecated, use 'eval_X' and 'eval_y' instead.
+  eval_set = _validate_eval_set_Xy(eval_set=eval_set, eval_X=eval_X, eval_y=eval_y)
+ranker: 1,526,945 train rows, best iteration 123, inner-val ndcg@10 0.3831
++event+time  hit@10 (np.float64(0.34589760786943885), np.float64(0.3406691788160873), np.float64(0.3510511043522565))  mrr (np.float64(0.1663324656936327), np.float64(0.1630660954829464), np.float64(0.169570637727361))
+steps_back      0.232
+cv_score_rel    0.164
+cv_rank         0.124
+price_ratio     0.050
+same_cat        0.049
+i2v_sim         0.043
+days_unseen     0.042
+revisit         0.037
+cv_score        0.031
+i2v_rank        0.030
+cand_w          0.029
+same_brand      0.028
++event - base: (np.float64(0.001564945226917058), np.float64(0.000592960401997692), np.float64(0.0025113427567838914), 0.001)
++time - base: (np.float64(0.0008830762351889112), np.float64(-0.0006650793206608163), np.float64(0.0023255940091637044), 0.12)
++event+time - base: (np.float64(0.0023250614799910575), np.float64(0.001062508096012916), np.float64(0.003819709240499443), 0.0)
