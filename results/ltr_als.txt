@@ -1,0 +1,25 @@
+co-visitation: {'time_weighted': True} | ALS: {'factors': 128, 'regularization': 0.2, 'alpha': 20.0, 'half_life_days': 7.0, 'filter_seen': None, 'threads': 6}
+-- validation week (ranker training)
+72,552 queries, 4,452,671 rows (17% from ALS only), candidate recall 0.521 -> 0.540, sessions of users known to ALS 69.3% (157s)
+-- test week
+89,460 queries, 5,456,317 rows (17% from ALS only), candidate recall 0.527 -> 0.547, sessions of users known to ALS 71.7% (227s)
+ranker: 1,519,141 train rows, best iteration 82, inner-val ndcg@10 0.3776
+base (14)                      hit@10 0.3443 [0.3391, 0.3493]  mrr@10 0.1659  | known users 0.3404, unknown 0.3550
+ranker: 1,519,141 train rows, best iteration 88, inner-val ndcg@10 0.3830
++ ALS features                 hit@10 0.3481 [0.3431, 0.3530]  mrr@10 0.1666  | known users 0.3448, unknown 0.3574
+ranker: 1,875,935 train rows, best iteration 158, inner-val ndcg@10 0.3720
++ ALS features + candidates    hit@10 0.3497 [0.3446, 0.3547]  mrr@10 0.1673  | known users 0.3468, unknown 0.3578
+feature importance (gain share):
+steps_back      0.175
+cv_score_rel    0.151
+cv_rank         0.126
+als_i           0.083
+revisit         0.070
+same_cat        0.057
+price_ratio     0.048
+cv_score        0.045
+i2v_sim         0.044
+log_pop         0.042
+test queries from users known to ALS: 73.4%
++ ALS features - base: +0.0038 [+0.0026, +0.0051], p=0.000
++ ALS features + candidates - base: +0.0055 [+0.0041, +0.0069], p=0.000

@@ -53,7 +53,9 @@ def item_table(fit: pd.DataFrame) -> pd.DataFrame:
 
 
 def build(cv: CoVisitation, i2v: Item2Vec, items: pd.DataFrame, P, T=None,
-          n_cv=30, n_i2v=30, n_rev=10) -> pd.DataFrame:
+          n_cv=30, n_i2v=30, n_rev=10, extra=None) -> pd.DataFrame:
+    """extra: optional per-query lists of additional candidates (e.g. from ALS); rows that come only
+    from them get extra_only = 1."""
     # Item2Vec top lists, batched
     qv, ok = i2v._query_vectors(P)
     n_i2v = min(n_i2v, len(i2v.item_ids) - 1)  # argpartition needs kth < vocab size
@@ -65,7 +67,7 @@ def build(cv: CoVisitation, i2v: Item2Vec, items: pd.DataFrame, P, T=None,
         i2v_top += [i2v.item_ids[t[o]].tolist() if ok[s + i] else []
                     for i, (t, o) in enumerate(zip(top, order))]
 
-    qid, cand, cvs, cvr, i2r, rev, steps, slen, ncv = ([] for _ in range(9))
+    qid, cand, cvs, cvr, i2r, rev, steps, slen, ncv, xo = ([] for _ in range(10))
     for q, prefix in enumerate(P):
         last = prefix[-1]
         d: dict[int, list] = {}
@@ -77,17 +79,22 @@ def build(cv: CoVisitation, i2v: Item2Vec, items: pd.DataFrame, P, T=None,
         pos = {p: i for i, p in enumerate(prefix)}  # last occurrence
         for p in list(dict.fromkeys(reversed(prefix[:-1])))[:n_rev]:
             d.setdefault(p, [0.0, 999, 999])
+        base = set(d)
+        for p in (extra[q] if extra is not None else ()):
+            d.setdefault(p, [0.0, 999, 999])
         d.pop(last, None)
         for p, (s, r1, r2) in d.items():
             qid.append(q); cand.append(p); cvs.append(s); cvr.append(r1); i2r.append(r2)
             rev.append(p in pos); steps.append(len(prefix) - 1 - pos[p] if p in pos else 99)
-            slen.append(len(prefix)); ncv.append(len(cvl))
+            slen.append(len(prefix)); ncv.append(len(cvl)); xo.append(p not in base)
 
     # explicit int dtype: with no candidates at all, an empty list would give an object column
     # and break the numpy indexing below (single-item session of a product no model knows)
     f = pd.DataFrame({"qid": np.asarray(qid, dtype=np.int64), "cand": cand, "cv_score": cvs, "cv_rank": cvr, "i2v_rank": i2r,
                       "revisit": rev, "steps_back": steps, "sess_len": slen, "n_cv": ncv})
     f["revisit"] = f["revisit"].astype(int)
+    if extra is not None:
+        f["extra_only"] = np.asarray(xo, dtype=np.int8)
     top_cv = f.groupby("qid")["cv_score"].transform("max")
     f["cv_score_rel"] = np.where(top_cv > 0, f["cv_score"] / top_cv, 0.0)
 
