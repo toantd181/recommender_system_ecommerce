@@ -118,7 +118,8 @@ def build(cv: CoVisitation, i2v: Item2Vec, items: pd.DataFrame, P, T=None,
     return f
 
 
-def train_ranker(f: pd.DataFrame, C: np.ndarray, seed: int = 0) -> lgb.LGBMRanker:
+def train_ranker(f: pd.DataFrame, C: np.ndarray, seed: int = 0, features=None) -> lgb.LGBMRanker:
+    features = features or FEATURES
     f = f[f.groupby("qid")["label"].transform("max") > 0]  # queries whose target is a candidate
     sess = C[f["qid"].to_numpy()]
     rng = np.random.default_rng(seed)
@@ -131,8 +132,8 @@ def train_ranker(f: pd.DataFrame, C: np.ndarray, seed: int = 0) -> lgb.LGBMRanke
         random_state=seed, verbose=-1,
     )
     model.fit(
-        tr[FEATURES], tr["label"], group=tr.groupby("qid", sort=False).size().to_numpy(),
-        eval_set=[(va[FEATURES], va["label"])], eval_group=[va.groupby("qid", sort=False).size().to_numpy()],
+        tr[features], tr["label"], group=tr.groupby("qid", sort=False).size().to_numpy(),
+        eval_set=[(va[features], va["label"])], eval_group=[va.groupby("qid", sort=False).size().to_numpy()],
         eval_at=[K], callbacks=[lgb.early_stopping(30, verbose=False)],
     )
     log(f"ranker: {len(tr):,} train rows, best iteration {model.best_iteration_}, "
@@ -140,8 +141,8 @@ def train_ranker(f: pd.DataFrame, C: np.ndarray, seed: int = 0) -> lgb.LGBMRanke
     return model
 
 
-def rerank(model, f: pd.DataFrame, n_queries: int) -> list[list[int]]:
-    f = f.assign(s=model.predict(f[FEATURES]))
+def rerank(model, f: pd.DataFrame, n_queries: int, features=None) -> list[list[int]]:
+    f = f.assign(s=model.predict(f[features or FEATURES]))
     f = f.sort_values(["qid", "s"], ascending=[True, False])
     top = f.groupby("qid").head(K).groupby("qid")["cand"].agg(list)
     return [top.get(q, []) for q in range(n_queries)]

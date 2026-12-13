@@ -76,10 +76,12 @@ def main() -> None:
     light = user_hist[user_hist.between(2, 4)]  # new members: the router sends them to ALS+content with a thin profile
     light = light.sample(min(60, len(light)), random_state=0)
     shown = dense.index.union(light.index)
+    # pickers only offer products the session models (co-visitation / Item2Vec) know
+    sess_counts = df_sess.groupby("product_id").size()
     artifacts = {
         "settings": chosen,
         "catalog": catalog,
-        "demo_products": catalog[catalog["n_events"] >= args.min_product_events].index.tolist(),
+        "demo_products": sess_counts[sess_counts >= args.min_product_events].index.tolist(),
         "demo_users": dense.sample(min(200, len(dense)), random_state=0).index.tolist(),
         "demo_users_light": light.index.tolist(),
         "history": df_users[df_users["user_id"].isin(shown)][["user_id", "event_time", "event_type", "product_id"]],

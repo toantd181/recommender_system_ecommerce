@@ -10,7 +10,7 @@
   | Mô-đun | Mô hình | HitRate@10 | Baseline tốt nhất |
   |---|---|---|---|
   | Khách vãng lai (đoán sản phẩm tiếp theo trong phiên) | **Bộ xếp hạng LightGBM (LTR)** | **0,345** [0,339; 0,350] | Co-visitation: 0,262 |
-  | Thường được mua cùng | **FP-Growth + fallback** | **0,308** [0,290; 0,327] | Phổ biến cùng danh mục: 0,247 |
+  | Thường được mua cùng | **FP-Growth + fallback** (lịch sử tháng 10+11) | **0,312** [0,293; 0,331] | Phổ biến cùng danh mục: 0,248 |
   | Gợi ý Top-K cho người dùng | Chỉ có baseline (ALS, content-based: phần của Dương) | 0,187 [0,180; 0,195] | — |
 
 - Mọi cải thiện trên đều có ý nghĩa thống kê theo kiểm định bootstrap cặp (p < 0,001).
@@ -26,6 +26,7 @@
 | Tháng 10 | Cùng tập người dùng, 2,13 triệu sự kiện → `data/oct_u5.parquet` |
 | Gộp 10+11 | 5,52 triệu sự kiện → `data/octnov_u5.parquet` |
 | Chia thời gian | Lịch sử đến 16/11 · validation 17–23/11 · test 24–30/11 |
+
 
 - **Lấy mẫu theo người dùng tốt hơn lấy mẫu theo dòng:** mẫu 5% người dùng có 3.312 phiên mua có ≥2 sản phẩm, trong khi mẫu 10% theo dòng (báo cáo cũ) chỉ có 1.081.
 - **Mức trùng người dùng giữa tháng 10 và 11** (báo cáo cũ ghi là chưa kiểm tra): trong số người dùng có thêm giỏ/mua ở tuần test, tỉ lệ đã có lịch sử tăng từ 66,4% (chỉ tháng 11) lên 73,6% (tháng 10+11).
@@ -91,15 +92,18 @@
 
 ### 4.3 Thường được mua cùng (1.833 giỏ test, 4.242 truy vấn)
 
-| Hệ thống | HitRate@10 |
-|---|---|
-| Phổ biến toàn cục | 0,135 |
-| FP-Growth, đặt luật danh mục trước | 0,227 |
-| Phổ biến cùng danh mục | 0,247 |
-| **FP-Growth, đặt "phổ biến cùng danh mục" trước** (`min_count = 2`) | **0,308** |
+Lịch sử tháng 10+11, `min_count = 2` (chọn trên validation), 3.323 luật sản phẩm:
 
-- Thứ tự fallback rất quan trọng: đổi thứ tự làm HitRate@10 tụt từ 0,308 xuống 0,227.
-- *Đang chờ:* bản dùng lịch sử tháng 10+11. Trên validation, bản này tốt hơn rõ (0,270 so với 0,256, số luật 869 so với 480). Kết quả test sẽ có khi thí nghiệm chạy xong.
+| Hệ thống | HitRate@10 [KTC 95%] |
+|---|---|
+| Phổ biến toàn cục | 0,135 [0,121; 0,151] |
+| FP-Growth, đặt luật danh mục trước | 0,232 [0,214; 0,251] |
+| Phổ biến cùng danh mục | 0,248 [0,230; 0,265] |
+| **FP-Growth, đặt "phổ biến cùng danh mục" trước** | **0,312** [0,293; 0,331] |
+
+- Thứ tự fallback rất quan trọng: đổi thứ tự làm HitRate@10 tụt từ 0,312 xuống 0,232.
+- So với baseline tốt nhất: +0,064 [+0,053; +0,077], p < 0,001.
+- **Tháng 10 gần như không giúp trên test:** chỉ dùng tháng 11 cho 0,308, thêm tháng 10 cho 0,312, chênh lệch nằm trong khoảng tin cậy. Trên validation thì tháng 10 giúp rõ hơn (0,274 so với 0,267 ở `min_count = 2`), nhưng mức tăng đó không lặp lại trên test.
 
 ## 5. Phát hiện đáng đưa vào báo cáo
 
@@ -107,11 +111,25 @@
 2. **Ý tưởng trong `note_hgy/Note.md` có tác dụng:** chèn token danh mục và thương hiệu vào chuỗi huấn luyện tăng HitRate@10 của Item2Vec thêm 35%. Dù vậy, Item2Vec vẫn thua co-visitation. Đã thử `window` 2, `ns_exponent` −0,5, 20 epoch, `sample` 1e-4 và 1e-5; tất cả đều kém cấu hình mặc định.
 3. **Sản phẩm thay thế hay bổ sung:** 98% gợi ý của FP-Growth cùng danh mục với sản phẩm đang xem (sản phẩm thay thế), trong khi ở giỏ hàng thật tỉ lệ này là 67%. Metric thưởng cho sản phẩm thay thế, nhưng mục tiêu kinh doanh của "thường được mua cùng" là sản phẩm bổ sung (ốp lưng, tai nghe).
 4. **Dữ liệu tháng 10 có tác dụng khác nhau tuỳ mô-đun:**
-   - Giúp FP-Growth (thêm luật) và giảm tỉ lệ người dùng chưa có lịch sử từ 34% xuống 25%.
+   - Giúp FP-Growth có thêm luật (3.323 so với 2.630), nhưng HitRate trên test chỉ tăng không đáng kể (0,312 so với 0,308).
+   - Giảm tỉ lệ người dùng chưa có lịch sử từ 34% xuống 25%.
    - Không giúp co-visitation.
    - Làm baseline theo danh mục kém đi, vì sở thích một tháng trước kém chính xác hơn. ALS nên giảm trọng số theo thời gian.
 5. **Đuôi dài rất nặng:** 1% sản phẩm hot nhất chiếm 41% tương tác. Baseline phổ biến có độ phủ catalog chỉ 0,01%, trong khi bộ gợi ý theo phiên phủ 40–47%.
-6. **Giới hạn của đánh giá offline (slide 29):** mọi sản phẩm chưa tương tác bị coi là "không phù hợp", nên điểm tuyệt đối thấp hơn thực tế. Đánh giá offline chỉ phù hợp để so sánh các mô hình với nhau.
+6. **Loại event và timeline trong bộ xếp hạng (`src/ltr_ev_time.py`):** thêm feature vào LTR chỉ cải thiện rất nhỏ. Cùng 89.460 truy vấn test, ranker huấn luyện trên tuần validation:
+
+   | Cấu hình | HitRate@10 [KTC 95%] | So với base |
+   |---|---|---|
+   | base (14 feature) | 0,3436 [0,3382; 0,3485] | — |
+   | + event (`last_w`, `max_w`, `n_cart`, `cand_w`) | 0,3451 [0,3400; 0,3501] | +0,0016, p = 0,001 |
+   | + time (`dt_last`, `sess_age`, `hour`, `pop_7d`, `cart_rate_7d`, `trend`, `item_age`, `days_unseen`) | 0,3445 [0,3394; 0,3494] | +0,0009, p = 0,12 (không có ý nghĩa) |
+   | + event + time | **0,3459** [0,3407; 0,3511] | **+0,0023** [+0,0011; +0,0038], p < 0,001 |
+
+   - Mức tăng có ý nghĩa thống kê nhưng nhỏ (khoảng 0,7% tương đối), so với mức nhảy 0,262 → 0,345 mà LTR đã đạt. **Không đưa vào demo.**
+   - Nguyên nhân hợp lý: trần candidate recall chỉ 52,7%, nên re-ranker bị giới hạn bởi tập ứng viên. Hướng đáng làm hơn là mở rộng nguồn ứng viên (ví dụ ALS).
+   - Bản base chạy lại cho 0,3436 (báo cáo trên ghi 0,3446) do dựng lại môi trường Python 3.12; chỉ một seed cho ranker.
+   - **Thử mở rộng ứng viên (`src/ltr_candidates.py`, mẫu nhỏ: 6.000 phiên train, 8.000 phiên test):** tăng pool từ 30/30/10 lên 100/100/10 (co-visitation / Item2Vec / revisit) nâng recall trần từ 0,528 lên 0,659, nhưng HitRate@10 chỉ từ 0,3384 lên 0,3398 (+0,0013 [−0,0005; +0,0032], p = 0,094, không có ý nghĩa). Ranker pool rộng dừng sớm (vòng 23, ndcg nội bộ 0,305 so với 0,389); chưa thử tăng mẫu huấn luyện hay chỉnh tham số. Giữ pool 30/30/10.
+7. **Giới hạn của đánh giá offline (slide 29):** mọi sản phẩm chưa tương tác bị coi là "không phù hợp", nên điểm tuyệt đối thấp hơn thực tế. Đánh giá offline chỉ phù hợp để so sánh các mô hình với nhau.
 
 ## 6. Demo Streamlit (`app.py`)
 
@@ -130,14 +148,15 @@
 |---|---|
 | Máy chưa có `pip`/`venv`, không chạy được `sudo` qua Claude | Bạn tự cài `python3-venv`, `python3-pip` trong terminal |
 | gensim mặc định bỏ bớt token quá thường xuyên (`sample=1e-3`), làm test trên dữ liệu nhỏ thất bại | Đưa `sample` thành tham số của `Item2Vec` |
+| `.venv` hỏng vì Python hệ thống lên 3.14 (gensim 4.4.0 không build được) | Cài `uv`, dựng lại `.venv` bằng Python 3.12, 12 test vẫn qua |
 | Lần đầu dò tham số trên chính tập test | Tách tuần validation; test chỉ chạy một lần |
 | Chọn dữ liệu (tháng 11 hay 10+11) bằng một tiêu chí chung cho mọi mô-đun | Mỗi mô-đun chọn theo metric của chính nó trên validation |
-| Thí nghiệm bị ngắt khi phiên làm việc đóng | Đang chạy lại |
+| Thí nghiệm bị ngắt khi phiên làm việc đóng | Đã chạy lại xong |
 
 ## 8. Việc còn lại
 
-- [ ] Lấy kết quả test của FP-Growth với lịch sử tháng 10+11 (thí nghiệm đang chạy).
-- [ ] Build lại demo có bộ xếp hạng LTR.
+- [x] Lấy kết quả test của FP-Growth với lịch sử tháng 10+11.
+- [x] Build lại demo có bộ xếp hạng LTR (mặc định cho khách vãng lai).
 - [ ] Phối hợp với Dương:
   - gắn ALS và content-based vào khung đánh giá (chỉ cần `fit(train)` và `recommend(user_ids, k)`);
   - thay hai mô hình tạm trong demo;
@@ -152,6 +171,7 @@
 .venv/bin/python src/make_sample.py archive.zip 2019-Oct.csv data/oct_u5.parquet --pct 5
 .venv/bin/python src/experiments.py      # validation + test, ~25 phút → results/experiments.txt
 .venv/bin/python src/ltr_session.py data/nov_u5.parquet   # bộ xếp hạng → results/ltr_session.txt
+.venv/bin/python src/ltr_ev_time.py data/nov_u5.parquet   # thí nghiệm feature event/timeline → results/ltr_ev_time.txt
 .venv/bin/python src/build_artifacts.py  # mô hình cho demo
 .venv/bin/streamlit run app.py
 .venv/bin/python -m pytest -q tests      # 12 test
@@ -166,6 +186,8 @@
 | `src/fbt.py` | FP-Growth |
 | `src/item2vec.py` | Item2Vec, co-visitation, mô hình lai |
 | `src/ltr_session.py` | Bộ xếp hạng LTR |
+| `src/ltr_ev_time.py` | Thí nghiệm thêm feature event/timeline cho LTR |
+| `src/ltr_candidates.py` | Thí nghiệm mở rộng pool ứng viên cho LTR |
 | `src/experiments.py` | Toàn bộ thí nghiệm validation + test |
 | `app.py` | Demo Streamlit |
 | `results/` | Log và kết quả |
