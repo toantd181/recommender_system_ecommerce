@@ -136,7 +136,20 @@ NDCG@10 (chuẩn): 0,1389 → 0,1846 (+0,0457). Chỉ riêng `RepeatModel`: hit@
 | **LightGBM re-ranker (14 đặc trưng)** | **0,3446** [0,3392; 0,3496] |
 
 - LightGBM − co-visitation: **+0,0827** (p < 0,001). Ứng viên bao phủ 0,527 nhãn, đây là trần của mọi bộ xếp hạng lại.
-- Đặc trưng quan trọng nhất: `steps_back` (0,217), `cv_rank` (0,151), `cv_score_rel` (0,151). Item2Vec và LightGBM chưa dùng `event_type` (đã nêu trong hạn chế).
+- Đặc trưng quan trọng nhất: `steps_back` (0,217), `cv_rank` (0,151), `cv_score_rel` (0,151).
+
+**Thêm loại sự kiện và thời điểm vào LightGBM** (`src/ltr_ev_time.py`, `results/ltr_ev_time.txt`): cùng 89.460 truy vấn, ranker học trên tuần validation.
+
+| Cấu hình | hit@10 [CI 95%] | So với 14 đặc trưng |
+|---|---|---|
+| 14 đặc trưng (chạy lại) | 0,3436 [0,3382; 0,3485] | — |
+| + loại sự kiện (`last_w`, `max_w`, `n_cart`, `cand_w`) | 0,3451 [0,3400; 0,3501] | +0,0016 [+0,0006; +0,0025], p = 0,001 |
+| + thời điểm (`dt_last`, `sess_age`, `hour`, `pop_7d`, `cart_rate_7d`, `trend`, `item_age`, `days_unseen`) | 0,3445 [0,3394; 0,3494] | +0,0009 [−0,0007; +0,0023], p = 0,12 |
+| + cả hai | **0,3459** [0,3407; 0,3511] | **+0,0023** [+0,0011; +0,0038], p < 0,001 |
+
+- Có ý nghĩa thống kê nhưng nhỏ (≈ 0,7% tương đối), nên demo giữ bản 14 đặc trưng. Khác với nhóm có lịch sử (mục 2), trong một phiên loại sự kiện và thời điểm gần như không thêm thông tin so với `steps_back`.
+- Bản 14 đặc trưng chạy lại cho 0,3436 thay vì 0,3446 do môi trường mới (Python 3.12, gói cài lại); một seed.
+- **Mở rộng ứng viên** (`src/ltr_candidates.py`, mẫu nhỏ 6.000 / 8.000 phiên): tăng từ 30/30/10 lên 100/100/10 nâng candidate recall 0,528 → 0,659 nhưng hit@10 chỉ 0,3384 → 0,3398 (+0,0013, p = 0,094). Giới hạn hiện tại nằm ở bộ xếp hạng, không chỉ ở tập ứng viên.
 - Theo loại phiên (`results/visitor_type.txt`): 16,3% phiên là lần đầu ghé. LightGBM đạt 0,353 trên phiên lần đầu và 0,343 trên phiên quay lại; LightGBM − co-visitation +0,076 và +0,084.
 
 ## 4. Người dùng chưa có lịch sử nhưng có xem sản phẩm – mẫu 5% (`results/unseen.txt`)
@@ -154,8 +167,19 @@ Truy vấn = sản phẩm đã xem trong tuần test trước lần thêm giỏ 
 
 ## 5. Mua kèm theo giỏ hàng (FP-Growth) – mẫu 5%
 
-- Slide hiện ghi **0,308 so với 0,247 (+25%)**. **Chưa đối chiếu được** với `results/experiments.txt` đã commit: file này ghi `fbt hit@10` = 0,2557 (tháng 11) và 0,2697 (tháng 10+11) so với phổ biến theo danh mục 0,1862 / 0,1748; bản mới hơn của file này nằm ở nhánh `khoi` chưa được lấy sang.
-- Cần chốt số cuối cùng từ `experiments.{json,txt}` của nhánh `khoi` trước khi báo cáo; tạm thời không dùng con số 25% như kết quả đã kiểm chứng.
+Leave-one-out trên 1.833 giỏ của tuần test (4.242 truy vấn), `results/experiments.txt` mục 2c. Cấu hình chọn trên validation: ngưỡng đếm 2, luật khai thác từ tháng 10–11 (3.323 luật theo sản phẩm), thứ tự "luật theo sản phẩm → phổ biến cùng danh mục → luật theo danh mục".
+
+| Hệ | hit@10 [CI 95%] |
+|---|---|
+| **FP-Growth (phổ biến cùng danh mục trước luật danh mục)** | **0,3121** [0,2934; 0,3314] |
+| Phổ biến cùng danh mục | 0,2482 [0,2295; 0,2649] |
+| FP-Growth (luật danh mục trước) | 0,2315 [0,2144; 0,2514] |
+| Phổ biến toàn cục | 0,1346 [0,1210; 0,1507] |
+
+- FP-Growth − phổ biến cùng danh mục: **+0,0639** [+0,0529; +0,0765], p < 0,001 (+26% tương đối).
+- Chỉ dùng lịch sử tháng 11 cho 0,308 so với 0,247 (con số đang ghi trên slide); thêm tháng 10 tăng không đáng kể trên test (0,312).
+- Các số 0,2557 / 0,2697 ghi trước đây ở mục này là số trên **validation** (ngưỡng 3), không phải test.
+- 98,3% gợi ý của FP-Growth cùng danh mục với sản phẩm truy vấn, trong khi giỏ thật chỉ 66,6%: hệ thiên về sản phẩm thay thế hơn sản phẩm bổ sung.
 
 ## 6. Hạn chế và lưu ý khi báo cáo
 
@@ -174,6 +198,9 @@ PYTHONPATH=src OPENBLAS_NUM_THREADS=1 python src/run_timetype.py --nov data/nov_
     --routing results/full_users.json --no-intent --stage 1 --out results/timetype_full                               # §2.1 (rồi --stage 2)
 PYTHONPATH=src OPENBLAS_NUM_THREADS=1 python src/run_timetype.py                                                      # §2.2, mẫu 5%
 PYTHONPATH=src OPENBLAS_NUM_THREADS=1 python src/run_visitor_type.py ; python src/run_unseen.py                       # §3, §4
+PYTHONPATH=src python src/experiments.py                                   # §5 (và cấu hình co-visitation cho §3)
+PYTHONPATH=src python src/ltr_ev_time.py data/nov_u5.parquet               # §3, loại sự kiện + thời điểm cho LightGBM
+PYTHONPATH=src python src/ltr_candidates.py data/nov_u5.parquet            # §3, mở rộng ứng viên
 ```
 
 Kiểm tra môi trường: chạy lại `run_full.py` trên mẫu 5% bằng Python 3.14 cho đúng 22/22 dòng số của lần chạy trước (`results/check_u5b.txt` so với `check_u5c.txt`).
