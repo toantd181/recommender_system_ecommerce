@@ -59,7 +59,7 @@ dày, nên một mô hình đơn lẻ không phù hợp với mọi trường h�
 và gợi ý ``thường được mua cùng'' bằng FP-Growth. Hệ được huấn luyện và đánh giá trên dữ liệu REES46 theo chia thời gian (xác thực 17--23/11, kiểm tra 24--30/11, kiểm tra một lần).
 Với người dùng có lịch sử, trên toàn bộ tháng 11 (203.462 người dùng kiểm tra), bộ định tuyến đạt \hit{} 0,263 so với 0,254 của ALS và 0,188 của phổ biến theo danh mục.
 Thêm mô-đun ``nhắc lại'' dùng loại sự kiện và thời điểm để dự đoán sản phẩm người dùng sẽ quay lại nâng kết quả lên 0,318 ($+0{,}054$, $p<0{,}001$),
-nhưng không cải thiện việc gợi ý sản phẩm chưa từng tương tác. Nhánh theo phiên đạt 0,345 so với 0,262 của co-visitation (mẫu 5\% người dùng).
+nhưng không cải thiện việc gợi ý sản phẩm chưa từng tương tác. Nhánh theo phiên đạt 0,345 so với 0,262 của co-visitation (mẫu 5\% người dùng); thêm tín hiệu ALS, loại sự kiện, thời điểm và học trên toàn bộ tuần xác thực nâng lên 0,356.
 Báo cáo trình bày rõ phạm vi (toàn bộ tháng 11 hay mẫu 5\%) của từng kết quả và các hạn chế.
 \end{abstract}
 
@@ -348,6 +348,33 @@ riêng loại sự kiện $+0{,}002$ ($p=0{,}001$), riêng thời điểm $+0{,}
 Mức tăng có ý nghĩa thống kê nhưng nhỏ, nên demo giữ bản 14 đặc trưng: trong một phiên, số bước kể từ lần xem đã mang gần hết thông tin mà loại sự kiện và thời điểm có thể thêm,
 khác với nhóm có lịch sử (mô-đun nhắc lại, $+0{,}054$).
 
+\textbf{ALS cho nhánh theo phiên và gộp tín hiệu.} Phiên của khách vẫn thường thuộc một mã người dùng đã có lịch sử (71,7\% phiên kiểm tra). Nhóm dùng ALS (cấu hình của mục~\ref{sec:res-users}) theo hai cách:
+5 đặc trưng (điểm ALS giữa người dùng và ứng viên, hạng của điểm đó, độ tương đồng ALS giữa ứng viên và sản phẩm vừa xem, người dùng có trong ALS hay không, số sự kiện lịch sử)
+và thêm ứng viên (10 sản phẩm ALS đầu của người dùng, 10 láng giềng ALS của sản phẩm cuối), nâng tỉ lệ ứng viên chứa sản phẩm kế tiếp từ 52,7\% lên 54,7\%.
+Nhóm cũng thêm 4 đặc trưng ý định phiên (tỉ lệ sản phẩm trong phiên cùng danh mục, cùng thương hiệu với ứng viên; ứng viên cùng danh mục với hai sản phẩm cuối; giá so với giá trung bình phiên).
+Bảng~\ref{tab:session-plus} cho kết quả; mọi dòng đo trên cùng 89.460 truy vấn và so sánh ghép cặp với bản 14 đặc trưng.
+
+\begin{table}[h]
+\centering\small
+\caption{LightGBM với các nhóm tín hiệu thêm và số phiên huấn luyện (mẫu 5\%, 89.460 truy vấn).}\label{tab:session-plus}
+\begin{tabular}{@{}llcc@{}}
+\toprule
+\textbf{Đặc trưng} & \textbf{Số phiên học} & \textbf{\hit{} [CI 95\%]} & \textbf{Chênh lệch}\\
+\midrule
+14 đặc trưng & 15.000 & 0,345 [0,340; 0,350] & --\\
++ ALS (đặc trưng và ứng viên) & 15.000 & 0,350 [0,345; 0,355] & $+0{,}006$\\
++ ALS, loại sự kiện, thời điểm & 15.000 & 0,350 [0,345; 0,355] & $+0{,}005$\\
++ ALS, loại sự kiện, thời điểm, ý định & 15.000 & 0,351 [0,346; 0,356] & $+0{,}006$\\
++ ALS, loại sự kiện, thời điểm, ý định & 45.000 & 0,356 [0,351; 0,361] & $+0{,}011$\\
+\textbf{+ ALS, loại sự kiện, thời điểm, ý định} & \textbf{81.043 (toàn bộ)} & \textbf{0,356} [0,351; 0,362] & $\mathbf{+0{,}013}$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Mọi chênh lệch so với bản 14 đặc trưng có $p<0{,}001$. Đóng góp chính đến từ ALS (độ tương đồng ALS giữa ứng viên và sản phẩm vừa xem đứng thứ tư về mức tăng thông tin, 6,5\%) và từ số phiên huấn luyện (15.000 \ra{} 45.000: $+0{,}005$).
+Ý định phiên chỉ thêm $+0{,}001$ ($p=0{,}035$); từ 45.000 lên toàn bộ 81.043 phiên chỉ thêm khoảng $+0{,}001$; cây lớn hơn hoặc tối đa 1.500 cây không tăng ($-0{,}0002$, $p=0{,}70$).
+Bản này chỉ có trong thí nghiệm ngoại tuyến; demo vẫn dùng bản 14 đặc trưng.
+
 \subsection{Người dùng chưa có lịch sử nhưng có xem sản phẩm (mẫu 5\%)}
 Bộ định tuyến chỉ nhìn lịch sử trước tuần kiểm tra nên khoảng một phần ba người dùng chỉ nhận danh sách xu hướng, dù hầu hết đã xem sản phẩm trong tuần. Nhóm đánh giá đúng tình huống đó:
 truy vấn là các sản phẩm đã xem trước lần thêm giỏ đầu tiên, nhãn là sản phẩm thêm giỏ hoặc mua từ lúc đó. Ở giao thức ``chỉ sản phẩm mới'' ($n=672$), co-visitation đạt \hit{} 0,380 [0,345; 0,420] so với 0,185 [0,158; 0,216] của xu hướng, chênh lệch $+0{,}195$ [$+0{,}156$; $+0{,}234$], $p<0{,}001$; LightGBM đạt 0,405 (mô hình này huấn luyện trên tuần xác thực nên không tham gia bước chọn).
@@ -370,7 +397,7 @@ Chỉ khai thác luật từ tháng 11 cho 0,308: tháng 10 thêm luật nhưng 
   \item \textbf{Thiên lệch về độ phổ biến.} Khoảng 90\% gợi ý thuộc 1\% sản phẩm phổ biến nhất, độ phủ danh mục khoảng 2,6\%; chưa có bước đa dạng hoá.
   \item \textbf{Phạm vi dữ liệu.} Các phần khách, chưa có lịch sử và mua kèm chỉ chạy trên mẫu 5\%; kết quả của nhóm chưa có lịch sử ở giao thức ``chỉ sản phẩm mới'' dựa trên 672 người dùng. Siêu tham số ALS không được chọn lại cho cả tháng.
   \item \textbf{Không có cờ đăng nhập.} ``Khách'' là xấp xỉ (phiên lần đầu ghé), nhóm thành viên mới không có nhãn riêng nên được đo qua nhóm ít lịch sử; demo đăng ký không được đánh giá riêng.
-  \item \textbf{Nhánh theo phiên gần bão hoà.} Thêm loại sự kiện và thời điểm vào LightGBM chỉ tăng $+0{,}002$; Item2Vec vẫn chưa dùng loại sự kiện.
+  \item \textbf{Nhánh theo phiên đã bão hoà.} Gộp ALS, loại sự kiện, thời điểm và ý định phiên đưa \hit{} lên 0,356; thêm dữ liệu huấn luyện, cây lớn hơn hay nhiều cây hơn ở bước cuối đều tăng không quá $+0{,}001$. Bản gộp tín hiệu chưa được đưa vào demo; Item2Vec vẫn chưa dùng loại sự kiện.
   \item \textbf{Trần ứng viên.} Tập ứng viên của nhánh theo phiên chỉ chứa 52,7\% sản phẩm kế tiếp. Mở rộng từ 30 lên 100 ứng viên mỗi nguồn nâng tỉ lệ này lên 65,9\% nhưng \hit{} chỉ tăng $+0{,}001$ ($p=0{,}094$, mẫu 8.000 phiên), nên giới hạn nằm ở cả bộ xếp hạng chứ không chỉ ở tập ứng viên.
   \item \textbf{Dữ liệu sản phẩm.} Dữ liệu không có tên hay ảnh sản phẩm; demo hiển thị thương hiệu và danh mục.
 \end{itemize}
@@ -379,8 +406,8 @@ Chỉ khai thác luật từ tháng 11 cho 0,308: tháng 10 thêm luật nhưng 
 \section{Kết luận}
 Nhóm xây dựng và đánh giá một hệ gợi ý lai cho sàn thương mại điện tử, trong đó bộ định tuyến chọn mô-đun theo lượng lịch sử của người dùng.
 Trên toàn bộ tháng 11, hệ cho người dùng có lịch sử đạt \hit{} 0,263 (hơn ALS $+0{,}009$, hơn phổ biến theo danh mục $+0{,}076$) và đạt 0,175 khi chỉ tính sản phẩm chưa từng tương tác sau khi chọn lại mô-đun theo giao thức đó.
-Mô-đun nhắc lại tận dụng loại sự kiện và thời điểm nâng kết quả giao thức chuẩn lên 0,318, nhưng không thay đổi kết quả khám phá sản phẩm mới. Nhánh theo phiên với LightGBM xếp hạng lại hơn co-visitation $+0{,}083$ (mẫu 5\%).
-Hướng phát triển: đa dạng hoá danh sách (MMR) và báo cáo đánh đổi độ chính xác -- độ phủ; thêm nguồn tín hiệu mới (ví dụ ALS) cho nhánh theo phiên; mở rộng nhánh theo phiên và mua kèm ra toàn bộ dữ liệu; thử nghiệm trực tuyến (A/B).
+Mô-đun nhắc lại tận dụng loại sự kiện và thời điểm nâng kết quả giao thức chuẩn lên 0,318, nhưng không thay đổi kết quả khám phá sản phẩm mới. Nhánh theo phiên với LightGBM xếp hạng lại hơn co-visitation $+0{,}083$, và gộp thêm ALS, loại sự kiện, thời điểm nâng lên 0,356 ($+0{,}013$; mẫu 5\%).
+Hướng phát triển: đa dạng hoá danh sách (MMR) và báo cáo đánh đổi độ chính xác -- độ phủ; đưa bản LightGBM gộp tín hiệu vào demo và mở rộng tập ứng viên của nhánh theo phiên; mở rộng nhánh theo phiên và mua kèm ra toàn bộ dữ liệu; thử nghiệm trực tuyến (A/B).
 
 % ====================================================================================================
 \appendix

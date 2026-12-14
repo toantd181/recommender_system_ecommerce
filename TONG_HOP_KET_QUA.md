@@ -31,6 +31,7 @@ Dữ liệu **không có cờ đăng nhập**: "khách" được suy ra từ `us
 | Co-visitation | khách (theo phiên) | đếm cặp sản phẩm cách nhau ≤ 3 bước trong phiên, phiên gần đây nặng hơn; truy vấn từ sản phẩm gần nhất | cửa sổ 3, giảm 0,7 / bước, 3 sản phẩm cuối, 50 láng giềng, có trọng số thời gian | `item2vec.py` |
 | Item2Vec | khách (theo phiên) | Word2Vec trên chuỗi sản phẩm của phiên, thêm token danh mục và thương hiệu | 64 chiều; truy vấn 5 sản phẩm cuối; hybrid dành 2 chỗ cho Item2Vec | `item2vec.py` |
 | LightGBM xếp hạng lại | khách (theo phiên) | LambdaRank xếp lại ứng viên (30 co-visitation + 30 Item2Vec + 10 xem lại) bằng 14 đặc trưng: hạng/điểm co-visitation, độ tương đồng/hạng Item2Vec, xem lại, số bước kể từ lần xem, cùng danh mục, cùng thương hiệu, tỉ lệ giá, độ phổ biến, tỉ lệ thêm giỏ, độ dài phiên, số ứng viên | học từ 72.552 truy vấn tuần validation; candidate recall 0,527 | `ltr_session.py` |
+| LightGBM gộp tín hiệu (chỉ offline, mẫu 5%) | khách (theo phiên) | như trên, thêm ứng viên ALS (top-10 người dùng + 10 láng giềng sản phẩm cuối) và 21 đặc trưng mới (tổng 35): ALS (5), loại sự kiện (4), thời điểm (8), ý định phiên (4) | học từ toàn bộ 81.043 phiên validation (chỉ giữ truy vấn có nhãn trong ứng viên); 500 cây, 63 lá | `ltr_plus.py`, `ltr_als.py`, `ltr_ev_time.py` |
 | FP-Growth (mua kèm) | giỏ hàng | luật kết hợp trên giỏ (sản phẩm thêm giỏ/mua cùng phiên); thứ tự: luật theo sản phẩm → phổ biến cùng danh mục → luật theo danh mục → thịnh hành | mlxtend; cấu hình cuối: ngưỡng đếm 2, luật khai thác từ tháng 10–11 | `fbt.py`, `run_fbt.py` |
 
 ### Phương pháp đánh giá và thống kê
@@ -147,9 +148,36 @@ NDCG@10 (chuẩn): 0,1389 → 0,1846 (+0,0457). Chỉ riêng `RepeatModel`: hit@
 | + thời điểm (`dt_last`, `sess_age`, `hour`, `pop_7d`, `cart_rate_7d`, `trend`, `item_age`, `days_unseen`) | 0,3445 [0,3394; 0,3494] | +0,0009 [−0,0007; +0,0023], p = 0,12 |
 | + cả hai | **0,3459** [0,3407; 0,3511] | **+0,0023** [+0,0011; +0,0038], p < 0,001 |
 
-- Có ý nghĩa thống kê nhưng nhỏ (≈ 0,7% tương đối), nên demo giữ bản 14 đặc trưng. Khác với nhóm có lịch sử (mục 2), trong một phiên loại sự kiện và thời điểm gần như không thêm thông tin so với `steps_back`.
+- Có ý nghĩa thống kê nhưng nhỏ (≈ 0,7% tương đối). Khác với nhóm có lịch sử (mục 2), trong một phiên loại sự kiện và thời điểm gần như không thêm thông tin so với `steps_back`.
 - Bản 14 đặc trưng chạy lại cho 0,3436 thay vì 0,3446 do môi trường mới (Python 3.12, gói cài lại); một seed.
 - **Mở rộng ứng viên** (`src/ltr_candidates.py`, mẫu nhỏ 6.000 / 8.000 phiên): tăng từ 30/30/10 lên 100/100/10 nâng candidate recall 0,528 → 0,659 nhưng hit@10 chỉ 0,3384 → 0,3398 (+0,0013, p = 0,094). Giới hạn hiện tại nằm ở bộ xếp hạng, không chỉ ở tập ứng viên.
+**Thêm ALS cho nhánh phiên** (`src/ltr_als.py`, `results/ltr_als.txt`): phiên của khách vẫn thường thuộc một user_id đã có lịch sử trước tuần test (71,7% phiên test, 73,4% truy vấn). ALS (cấu hình của `results/router.json`) được dùng theo hai cách: 5 đặc trưng (`als_u` điểm người dùng–ứng viên, `als_u_rank`, `als_i` tương đồng ALS giữa ứng viên và sản phẩm vừa xem, `user_known`, `log_hist`) và thêm ứng viên (top-10 ALS của người dùng, 10 láng giềng ALS của sản phẩm cuối). Ứng viên mới nâng candidate recall 0,527 → 0,547.
+
+| Cấu hình (ranker học trên 15.000 phiên validation) | hit@10 [CI 95%] | So với 14 đặc trưng |
+|---|---|---|
+| 14 đặc trưng | 0,3443 [0,3391; 0,3493] | — |
+| + đặc trưng ALS | 0,3481 [0,3431; 0,3530] | +0,0038 [+0,0026; +0,0051], p < 0,001 |
+| + đặc trưng ALS + ứng viên ALS | 0,3497 [0,3446; 0,3547] | +0,0055 [+0,0041; +0,0069], p < 0,001 |
+
+**Gộp mọi tín hiệu và tăng dữ liệu huấn luyện** (`src/ltr_plus.py`): 14 đặc trưng + ALS + loại sự kiện + thời điểm + 4 đặc trưng ý định phiên (`cat_share`, `brand_share` tỉ lệ phiên cùng danh mục / thương hiệu với ứng viên, `cat_last2`, `price_vs_sess` giá so với giá trung bình phiên). Cùng 89.460 truy vấn test; so sánh ghép cặp với bản 14 đặc trưng của cùng lần chạy.
+
+| Cấu hình | hit@10 [CI 95%] | So với 14 đặc trưng, 15k phiên |
+|---|---|---|
+| 14 đặc trưng, 15k phiên | 0,3448 [0,3396; 0,3497] | — |
+| Mọi tín hiệu, 15k phiên | 0,3512 [0,3462; 0,3563] | +0,0064 [+0,0047; +0,0082] |
+| Mọi tín hiệu trừ ý định phiên, 15k | 0,3501 [0,3450; 0,3550] | +0,0053 [+0,0037; +0,0069] |
+| Mọi tín hiệu, 45k phiên | 0,3559 [0,3508; 0,3609] | +0,0111 [+0,0094; +0,0128] |
+| Mọi tín hiệu, 45k, cây lớn hơn (127 lá, tối đa 2.000 cây) | 0,3559 [0,3507; 0,3610] | +0,0110 [+0,0093; +0,0128] |
+| **Mọi tín hiệu, toàn bộ 81.043 phiên validation** | **0,3562** [0,3510; 0,3615] | **+0,0129** [+0,0110; +0,0147] |
+| Mọi tín hiệu, 81k, tối đa 1.500 cây | 0,3563 [0,3510; 0,3613] | so với 500 cây: −0,0002 [−0,0011; +0,0006], p = 0,70 |
+
+(`results/ltr_plus.txt` cho bốn dòng 15k/45k; `results/ltr_plus_all.txt` và `results/ltr_plus_trees.txt` cho dòng 81k, trong hai lần chạy đó bản 14 đặc trưng được 0,3433 vì lấy ngẫu nhiên 15k phiên khác.)
+
+- Kết quả tốt nhất của nhánh phiên: **hit@10 ≈ 0,356** (hai lần huấn luyện 81k cho 0,3562 và 0,3565 do LightGBM đa luồng không tất định), hơn bản 14 đặc trưng +0,013 và hơn co-visitation khoảng +0,095.
+- Đóng góp chính: ALS (đặc trưng `als_i` đứng thứ 4 về gain, 0,065) và số phiên huấn luyện (15k → 45k: +0,0047; 45k → 81k: +0,001). Ý định phiên chỉ +0,0011 [−0,0001; +0,0024], p = 0,035. Cây lớn hơn hoặc nhiều cây hơn không giúp.
+- Đặc trưng quan trọng nhất (81k): `steps_back` 0,183, `cv_score_rel` 0,147, `cv_rank` 0,112, `als_i` 0,065, `revisit` 0,064.
+- Nhánh phiên đã bão hoà ở khoảng 0,356; trần là candidate recall 0,547 (46% truy vấn không có sản phẩm đúng trong tập ứng viên).
+- Demo vẫn dùng bản 14 đặc trưng (`SessionLTR`); bản gộp tín hiệu chỉ có trong thí nghiệm offline.
 - Theo loại phiên (`results/visitor_type.txt`): 16,3% phiên là lần đầu ghé. LightGBM đạt 0,353 trên phiên lần đầu và 0,343 trên phiên quay lại; LightGBM − co-visitation +0,076 và +0,084.
 
 ## 4. Người dùng chưa có lịch sử nhưng có xem sản phẩm – mẫu 5% (`results/unseen.txt`)
@@ -189,6 +217,7 @@ Leave-one-out trên 1.833 giỏ của tuần test (4.242 truy vấn), `results/e
 - Phần lớn lợi thế của nhóm có lịch sử đến từ gợi ý lại sản phẩm đã biết; với sản phẩm chưa từng tương tác, router chỉ hơn thịnh hành +0,0225, và mô-đun nhắc lại không cải thiện phần này.
 - Nhóm chưa có lịch sử: phần "sản phẩm mới" dựa trên 672 người dùng.
 - Không có tên / ảnh sản phẩm; demo hiển thị thương hiệu và danh mục.
+- Nhánh phiên bão hoà ở hit@10 ≈ 0,356: thêm đặc trưng, ứng viên, dữ liệu hay mô hình lớn hơn đều tăng ≤ 0,0013 ở bước cuối; demo chưa dùng bản gộp tín hiệu.
 
 ## 7. Tái lập
 
@@ -201,6 +230,10 @@ PYTHONPATH=src OPENBLAS_NUM_THREADS=1 python src/run_visitor_type.py ; python sr
 PYTHONPATH=src python src/experiments.py                                   # §5 (và cấu hình co-visitation cho §3)
 PYTHONPATH=src python src/ltr_ev_time.py data/nov_u5.parquet               # §3, loại sự kiện + thời điểm cho LightGBM
 PYTHONPATH=src python src/ltr_candidates.py data/nov_u5.parquet            # §3, mở rộng ứng viên
+PYTHONPATH=src OPENBLAS_NUM_THREADS=1 python src/ltr_als.py data/nov_u5.parquet   # §3, ALS cho nhánh phiên
+PYTHONPATH=src OPENBLAS_NUM_THREADS=1 python src/ltr_plus.py data/nov_u5.parquet  # §3, gộp tín hiệu, 15k/45k
+PYTHONPATH=src OPENBLAS_NUM_THREADS=1 python src/ltr_plus.py data/nov_u5.parquet --pos-only --train-sessions 100000 \
+    --configs "all signals, 81k;all signals, 81k, 1500 trees" --out results/ltr_plus_trees.json            # §3, 81k (~9 GB RAM)
 ```
 
 Kiểm tra môi trường: chạy lại `run_full.py` trên mẫu 5% bằng Python 3.14 cho đúng 22/22 dòng số của lần chạy trước (`results/check_u5b.txt` so với `check_u5c.txt`).

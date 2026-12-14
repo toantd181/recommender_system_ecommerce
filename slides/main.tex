@@ -458,18 +458,19 @@
     \column{0.48\textwidth}
       \begin{tikzpicture}
         \begin{axis}[
-            xbar, bar shift=0pt, scale only axis, width=0.42\linewidth, height=3.6cm, bar width=9pt,
+            xbar, bar shift=0pt, scale only axis, width=0.42\linewidth, height=3.3cm, bar width=8pt,
             xmin=0, xmax=0.42, xlabel={HitRate@10 (test)}, xlabel style={font=\scriptsize},
-            symbolic y coords={a,b,c,d}, ytick={a,b,c,d}, y tick label style={text width=2.6cm, align=right}, yticklabels={{Co-visitation},{Co-vis \ra{} Item2Vec},{+ 3 viewed items first},{LightGBM re-ranker}},
+            symbolic y coords={a,b,c,d,e}, ytick={a,b,c,d,e}, y tick label style={text width=2.6cm, align=right}, yticklabels={{Co-visitation},{Co-vis \ra{} Item2Vec},{+ 3 viewed items first},{LightGBM re-ranker},{+ ALS, event, time}},
             y tick label style={font=\scriptsize, align=right}, x tick label style={font=\tiny},
             nodes near coords={\pgfmathprintnumber[fixed, precision=3, zerofill, use comma, assume math mode=true]{\pgfplotspointmeta}}, nodes near coords style={font=\scriptsize\bfseries},
             every node near coord/.append style={/pgf/number format/.cd, fixed, precision=3, use comma},
             enlarge y limits=0.2, axis x line*=bottom, axis y line*=left, xmajorgrids, grid style={muted!30}]
           \addplot[fill=muted, draw=none] coordinates {(0.262,a) (0.276,b) (0.315,c)};
           \addplot[fill=accent, draw=none] coordinates {(0.345,d)};
+          \addplot[fill=accent!60, draw=none] coordinates {(0.356,e)};
         \end{axis}
       \end{tikzpicture}
-      {\scriptsize LightGBM hơn co-visitation +0,083 [+0,080; +0,086]. Trần candidate recall: 0,527.\par}
+      {\scriptsize LightGBM hơn co-visitation +0,083 [+0,080; +0,086]. Thêm ALS, loại sự kiện, thời điểm, học trên 81k phiên: +0,013 (chỉ offline).\par}
       \vspace{0.4em}
       {\scriptsize Khách = phiên truy cập đầu (user\_id chưa từng xuất hiện trước đó, vì dữ liệu không có cờ đăng nhập), chiếm
       16\% số phiên: LightGBM 0,353, co-visitation 0,277 $\Rightarrow$ không cần lịch sử người dùng.\par}
@@ -574,7 +575,7 @@
     \item Nhóm chưa có lịch sử: kết quả với sản phẩm chưa từng tương tác dựa trên 672 người dùng, đo tại lần đầu thêm giỏ.
     \item Dữ liệu không có cờ đăng nhập: “khách” được suy ra từ phiên truy cập đầu, không phải nhãn gốc; demo đăng ký không được đánh giá riêng.
     \item Dữ liệu không có tên / ảnh sản phẩm; bản minh hoạ hiển thị thương hiệu và danh mục.
-    \item Nhánh phiên gần bão hoà: thêm đặc trưng hay ứng viên chỉ tăng $\le$ 0,002.
+    \item Nhánh phiên bão hoà ở 0,356: thêm dữ liệu hay cây lớn hơn chỉ tăng $\le$ 0,001.
   \end{itemize}
 \end{frame}
 
@@ -587,7 +588,7 @@
         \item Các nhánh cải thiện HitRate@10 trong những phép đo tương ứng:
           \begin{itemize}
             \item Bộ định tuyến + nhắc lại: 0,318 so với ALS 0,254
-            \item Theo phiên: 0,345 so với 0,262 (+32\%)
+            \item Theo phiên: 0,345 (0,356 khi thêm ALS) so với 0,262
             \item Mua kèm: 0,312 so với 0,248 (+26\%)
             \item Chưa có lịch sử: 0,379 so với 0,185 trên 672 người, chỉ xét sản phẩm chưa tương tác
           \end{itemize}
@@ -597,7 +598,7 @@
       \textbf{Hướng phát triển}
       \begin{itemize}
         \item Xếp hạng lại để tăng đa dạng (MMR), giảm thiên lệch độ phổ biến; báo cáo đánh đổi giữa độ chính xác và độ phủ.
-        \item Cải thiện cách tạo ứng viên cho mô hình theo phiên (thêm ALS làm nguồn ứng viên).
+        \item Đưa bản LightGBM có ALS vào demo; tăng độ phủ ứng viên (hiện 54,7\%).
         \item Đưa nhóm chưa có lịch sử vào cùng phép đánh giá bộ định tuyến.
         \item Tinh chỉnh ALS và trọng số kết hợp cho sản phẩm chưa từng tương tác.
         \item Online A/B test nếu có điều kiện.
