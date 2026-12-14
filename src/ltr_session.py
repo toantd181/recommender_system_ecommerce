@@ -125,32 +125,49 @@ def build(cv: CoVisitation, i2v: Item2Vec, items: pd.DataFrame, P, T=None,
     return f
 
 
-def train_ranker(f: pd.DataFrame, C: np.ndarray, seed: int = 0, features=None, params=None) -> lgb.LGBMRanker:
-    """params: optional overrides of the LGBMRanker settings below."""
+def train_ranker(f: pd.DataFrame, C: np.ndarray, seed: int = 0, features=None, params=None,
+                 rows: np.ndarray | None = None) -> lgb.LGBMRanker:
+    """params: optional overrides of the LGBMRanker settings below. rows: optional boolean mask of f to
+    train on; the matrices are filled column by column, so a large f is never copied as a whole."""
     features = features or FEATURES
-    f = f[f.groupby("qid")["label"].transform("max") > 0]  # queries whose target is a candidate
-    sess = C[f["qid"].to_numpy()]
+    qid = f["qid"].to_numpy()
+    lab = f["label"].to_numpy() if rows is None else np.where(rows, f["label"].to_numpy(), 0)
+    keep = pd.Series(lab).groupby(qid).transform("max").to_numpy() > 0  # target is among the used candidates
+    if rows is not None:
+        keep &= rows
+    sess = C[qid]
     rng = np.random.default_rng(seed)
-    held = set(rng.choice(np.unique(sess), size=len(np.unique(sess)) // 5, replace=False))
-    is_val = np.isin(sess, list(held))
-    tr, va = f[~is_val], f[is_val]
+    u = np.unique(sess[keep])
+    held = rng.choice(u, size=len(u) // 5, replace=False)
+    is_val = np.isin(sess, held)
+
+    def part(m):  # float32 matrix (no float64 copy inside LightGBM), labels, group sizes
+        idx = np.flatnonzero(m)
+        X = np.empty((len(idx), len(features)), np.float32)
+        for j, c in enumerate(features):
+            X[:, j] = f[c].to_numpy()[idx]
+        q = qid[idx]
+        starts = np.flatnonzero(np.r_[True, q[1:] != q[:-1]])
+        return X, f["label"].to_numpy()[idx], np.diff(np.r_[starts, len(q)])
+
+    (Xt, yt, gt), (Xv, yv, gv) = part(keep & ~is_val), part(keep & is_val)
     kw = dict(objective="lambdarank", n_estimators=500, learning_rate=0.05, num_leaves=63,
               min_child_samples=50, subsample=0.8, subsample_freq=1, colsample_bytree=0.8,
               random_state=seed, verbose=-1)
     kw.update({k: v for k, v in (params or {}).items() if k != "patience"})
     model = lgb.LGBMRanker(**kw)
     model.fit(
-        tr[features], tr["label"], group=tr.groupby("qid", sort=False).size().to_numpy(),
-        eval_set=[(va[features], va["label"])], eval_group=[va.groupby("qid", sort=False).size().to_numpy()],
+        Xt, yt, group=gt, feature_name=list(features),
+        eval_set=[(Xv, yv)], eval_group=[gv],
         eval_at=[K], callbacks=[lgb.early_stopping((params or {}).get("patience", 30), verbose=False)],
     )
-    log(f"ranker: {len(tr):,} train rows, best iteration {model.best_iteration_}, "
+    log(f"ranker: {len(Xt):,} train rows, best iteration {model.best_iteration_}, "
         f"inner-val ndcg@{K} {model.best_score_['valid_0'][f'ndcg@{K}']:.4f}")
     return model
 
 
 def rerank(model, f: pd.DataFrame, n_queries: int, features=None) -> list[list[int]]:
-    f = f.assign(s=model.predict(f[features or FEATURES]))
+    f = f[["qid", "cand"]].assign(s=model.predict(f[features or FEATURES].to_numpy(np.float32)))
     f = f.sort_values(["qid", "s"], ascending=[True, False])
     top = f.groupby("qid").head(K).groupby("qid")["cand"].agg(list)
     return [top.get(q, []) for q in range(n_queries)]

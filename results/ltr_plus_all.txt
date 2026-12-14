@@ -1,0 +1,26 @@
+-- val: cached data/ltr_plus_cache/val_pos_100000.parquet
+-- test: cached data/ltr_plus_cache/test_20000.parquet
+ranker: 1,538,035 train rows, best iteration 72, inner-val ndcg@10 0.3742
+base, 15k                        hit@10 0.3433 [0.3381, 0.3482]  mrr@10 0.1654  | known 0.3399, unknown 0.3529  (13s)
+ranker: 5,734,269 train rows, best iteration 267, inner-val ndcg@10 0.3892
+all signals, 45k                 hit@10 0.3549 [0.3499, 0.3600]  mrr@10 0.1715  | known 0.3520, unknown 0.3631  (128s)
+ranker: 10,305,103 train rows, best iteration 499, inner-val ndcg@10 0.3960
+all signals, 81k                 hit@10 0.3562 [0.3510, 0.3615]  mrr@10 0.1724  | known 0.3536, unknown 0.3635  (262s)
+feature importance (gain share):
+steps_back      0.183
+cv_score_rel    0.147
+cv_rank         0.112
+als_i           0.065
+revisit         0.064
+same_cat        0.052
+cv_score        0.034
+days_unseen     0.033
+price_ratio     0.030
+i2v_sim         0.029
+i2v_rank        0.027
+pop_7d          0.022
+brand_share     0.020
+sess_len        0.018
+als_u           0.015
+all signals, 45k - base: +0.0116 [+0.0098, +0.0135], p=0.000
+all signals, 81k - base: +0.0129 [+0.0110, +0.0147], p=0.000
