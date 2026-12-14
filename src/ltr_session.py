@@ -125,7 +125,8 @@ def build(cv: CoVisitation, i2v: Item2Vec, items: pd.DataFrame, P, T=None,
     return f
 
 
-def train_ranker(f: pd.DataFrame, C: np.ndarray, seed: int = 0, features=None) -> lgb.LGBMRanker:
+def train_ranker(f: pd.DataFrame, C: np.ndarray, seed: int = 0, features=None, params=None) -> lgb.LGBMRanker:
+    """params: optional overrides of the LGBMRanker settings below."""
     features = features or FEATURES
     f = f[f.groupby("qid")["label"].transform("max") > 0]  # queries whose target is a candidate
     sess = C[f["qid"].to_numpy()]
@@ -133,15 +134,15 @@ def train_ranker(f: pd.DataFrame, C: np.ndarray, seed: int = 0, features=None) -
     held = set(rng.choice(np.unique(sess), size=len(np.unique(sess)) // 5, replace=False))
     is_val = np.isin(sess, list(held))
     tr, va = f[~is_val], f[is_val]
-    model = lgb.LGBMRanker(
-        objective="lambdarank", n_estimators=500, learning_rate=0.05, num_leaves=63,
-        min_child_samples=50, subsample=0.8, subsample_freq=1, colsample_bytree=0.8,
-        random_state=seed, verbose=-1,
-    )
+    kw = dict(objective="lambdarank", n_estimators=500, learning_rate=0.05, num_leaves=63,
+              min_child_samples=50, subsample=0.8, subsample_freq=1, colsample_bytree=0.8,
+              random_state=seed, verbose=-1)
+    kw.update({k: v for k, v in (params or {}).items() if k != "patience"})
+    model = lgb.LGBMRanker(**kw)
     model.fit(
         tr[features], tr["label"], group=tr.groupby("qid", sort=False).size().to_numpy(),
         eval_set=[(va[features], va["label"])], eval_group=[va.groupby("qid", sort=False).size().to_numpy()],
-        eval_at=[K], callbacks=[lgb.early_stopping(30, verbose=False)],
+        eval_at=[K], callbacks=[lgb.early_stopping((params or {}).get("patience", 30), verbose=False)],
     )
     log(f"ranker: {len(tr):,} train rows, best iteration {model.best_iteration_}, "
         f"inner-val ndcg@{K} {model.best_score_['valid_0'][f'ndcg@{K}']:.4f}")

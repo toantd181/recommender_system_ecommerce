@@ -1,0 +1,37 @@
+-- val
+218,003 queries from 45,000 sessions; models fit in 67s
+13,348,519 rows, candidate recall 0.543, 2.5 GiB (236s)
+-- test
+89,460 queries from 20,000 sessions; models fit in 100s
+5,455,353 rows, candidate recall 0.547, 1.0 GiB (194s)
+ranker: 1,525,829 train rows, best iteration 126, inner-val ndcg@10 0.3802
+base, 15k                        hit@10 0.3448 [0.3396, 0.3497]  mrr@10 0.1655  | known 0.3412, unknown 0.3550  (13s)
+ranker: 1,878,956 train rows, best iteration 218, inner-val ndcg@10 0.3750
+all signals, 15k                 hit@10 0.3512 [0.3462, 0.3563]  mrr@10 0.1683  | known 0.3483, unknown 0.3593  (28s)
+ranker: 1,878,956 train rows, best iteration 94, inner-val ndcg@10 0.3716
+all but intent, 15k              hit@10 0.3501 [0.3450, 0.3550]  mrr@10 0.1688  | known 0.3471, unknown 0.3585  (17s)
+ranker: 5,663,533 train rows, best iteration 237, inner-val ndcg@10 0.3894
+all signals, 45k                 hit@10 0.3559 [0.3508, 0.3609]  mrr@10 0.1720  | known 0.3534, unknown 0.3628  (75s)
+feature importance (gain share):
+steps_back       0.168
+cv_score_rel     0.141
+cv_rank          0.115
+revisit          0.087
+als_i            0.067
+same_cat         0.055
+cv_score         0.035
+days_unseen      0.033
+price_ratio      0.031
+i2v_sim          0.029
+i2v_rank         0.025
+pop_7d           0.022
+brand_share      0.021
+sess_len         0.017
+price_vs_sess    0.016
+ranker: 5,663,533 train rows, best iteration 599, inner-val ndcg@10 0.3939
+all signals, 45k, bigger trees   hit@10 0.3559 [0.3507, 0.3610]  mrr@10 0.1713  | known 0.3535, unknown 0.3623  (196s)
+all signals, 15k - base: +0.0064 [+0.0047, +0.0082], p=0.000
+all but intent, 15k - base: +0.0053 [+0.0037, +0.0069], p=0.000
+all signals, 45k - base: +0.0111 [+0.0094, +0.0128], p=0.000
+all signals, 45k, bigger trees - base: +0.0110 [+0.0093, +0.0128], p=0.000
+intent features (all - all but intent, 15k): +0.0011 [-0.0001, +0.0024], p=0.035
