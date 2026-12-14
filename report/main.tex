@@ -36,6 +36,7 @@
 \setlist{itemsep=0.15em,topsep=0.2em}
 \renewcommand{\figurename}{Hình}
 \renewcommand{\tablename}{Bảng}
+\renewcommand{\refname}{Tài liệu tham khảo}
 \newcommand{\hit}{HitRate@10}
 \newcommand{\ndcg}{NDCG@10}
 \newcommand{\code}[1]{\texttt{#1}}
@@ -64,26 +65,42 @@ Báo cáo trình bày rõ phạm vi (toàn bộ tháng 11 hay mẫu 5\%) của t
 \end{abstract}
 
 % ====================================================================================================
-\section{Giới thiệu}
-Gợi ý sản phẩm cho một cửa hàng trực tuyến đa ngành gặp khó khăn chính là lượng thông tin về mỗi người rất khác nhau.
-Một khách chưa đăng nhập chỉ để lại vài lượt xem trong phiên hiện tại; một thành viên mới gần như chưa có lịch sử (cold-start); một thành viên cũ để lại nhiều lượt xem, thêm giỏ và mua.
-Dữ liệu cũng chỉ có phản hồi ngầm (implicit feedback), không có điểm đánh giá. Nhóm đặt mục tiêu:
-\begin{enumerate}
-  \item trả về Top-$K$ sản phẩm cho mọi loại người dùng, kể cả khi chưa có lịch sử;
-  \item tận dụng phản hồi ngầm (xem, thêm giỏ, mua);
-  \item đánh giá bằng độ đo ngoại tuyến có kiểm định thống kê, kèm đối chứng phù hợp;
-  \item có bản trình diễn (demo) tương tác.
-\end{enumerate}
-\textbf{Đóng góp.} (i) Một hệ lai với bộ định tuyến chọn mô-đun theo nhóm người dùng, mô-đun chọn trên tập xác thực.
-(ii) Đánh giá theo hai giao thức: giao thức chuẩn và giao thức ``chỉ sản phẩm mới'' (loại sản phẩm người dùng đã tương tác khỏi cả nhãn lẫn danh sách gợi ý), vì phần lớn lợi thế của mô hình có lịch sử đến từ gợi ý lại sản phẩm cũ.
-(iii) Mô-đun ``nhắc lại'' khai thác trực tiếp loại sự kiện và thời điểm. (iv) Quy trình chạy toàn bộ tháng 11 (67,5 triệu sự kiện) trên máy 14\,GB RAM.
+\section{Giới thiệu bài toán}
+Hệ gợi ý (recommender system) chọn ra một danh sách ngắn các sản phẩm mà người dùng có khả năng quan tâm từ một danh mục rất lớn.
+Trong thương mại điện tử, danh sách này xuất hiện ở nhiều vị trí: trang chủ của một thành viên (gợi ý cá nhân hoá), trang sản phẩm đang xem (``sản phẩm tiếp theo'') và trang giỏ hàng (``thường được mua cùng'').
+Một danh sách tốt giúp người mua tìm được sản phẩm nhanh hơn và tăng tỉ lệ thêm giỏ, mua hàng của cửa hàng.
+
+Nhóm phát biểu bài toán như sau. Đầu vào là nhật ký tương tác của một cửa hàng trực tuyến đa ngành: mỗi dòng ghi một người dùng xem, thêm vào giỏ hoặc mua một sản phẩm tại một thời điểm, trong một phiên truy cập.
+Tại một thời điểm $t$ và một ngữ cảnh (người dùng đã biết, phiên đang diễn ra, hoặc giỏ hàng), hệ cần trả về danh sách Top-$K$ ($K=10$) sản phẩm.
+Danh sách được coi là tốt nếu chứa sản phẩm mà người dùng thực sự thêm giỏ hoặc mua sau thời điểm $t$ (với ngữ cảnh phiên: sản phẩm được xem tiếp theo).
+Vì chỉ có hành vi (không có điểm đánh giá), đây là bài toán gợi ý từ \emph{phản hồi ngầm} (implicit feedback) và được đánh giá ngoại tuyến bằng cách tách theo thời gian: học từ quá khứ, kiểm tra trên tuần kế tiếp.
 
 % ====================================================================================================
-\section{Dữ liệu}
-\subsection{Bộ dữ liệu REES46}
-Nhóm dùng bộ \emph{eCommerce behavior data from multi category store} (REES46, Kaggle) gồm nhật ký tương tác của một cửa hàng trực tuyến đa ngành:
+\section{Vấn đề cần giải quyết}
+Từ dữ liệu (Mục~\ref{sec:eda}), nhóm xác định các vấn đề chính mà hệ phải xử lý:
+\begin{enumerate}
+  \item \textbf{Lượng thông tin rất khác nhau giữa người dùng.} Một khách chỉ để lại vài lượt xem trong phiên hiện tại; một thành viên mới gần như chưa có lịch sử (cold-start); một thành viên cũ có nhiều lượt xem, thêm giỏ và mua.
+        Trong tháng 11, 20,6\% người dùng chỉ có đúng một sự kiện, và 33\% người dùng có thêm giỏ hoặc mua ở tuần kiểm tra không có sự kiện nào trước đó. Một mô hình lọc cộng tác đơn lẻ không phục vụ được nhóm này.
+  \item \textbf{Chỉ có phản hồi ngầm, tín hiệu dương hiếm.} 94,2\% sự kiện là lượt xem; mua chỉ chiếm 1,4\%. Cần quy đổi các loại sự kiện thành mức độ quan tâm và chọn nhãn dương phù hợp.
+  \item \textbf{Dữ liệu thưa và lệch về độ phổ biến.} Ma trận người dùng $\times$ sản phẩm chỉ có $4{,}9\cdot10^{-5}$ ô khác không; 1\% sản phẩm phổ biến nhất chiếm gần một nửa số sự kiện. Mô hình dễ chỉ gợi ý sản phẩm phổ biến.
+  \item \textbf{Gợi ý lại hay khám phá.} Người dùng thường quay lại sản phẩm đã xem, nên gợi ý lại sản phẩm cũ cho điểm cao, nhưng 80\% sản phẩm được thêm giỏ hoặc mua ở tuần kiểm tra là sản phẩm người dùng chưa từng thấy. Cần đo riêng hai khả năng này.
+  \item \textbf{Không có cờ đăng nhập.} Dữ liệu không cho biết ai là khách, ai là thành viên; nhóm người dùng phải suy ra từ lịch sử.
+  \item \textbf{Quy mô dữ liệu.} Tháng 11 có 67,5 triệu sự kiện trong khi máy thực nghiệm có 14\,GB RAM.
+  \item \textbf{Đánh giá trung thực.} Mọi lựa chọn phải được chốt trên dữ liệu xác thực, tập kiểm tra chỉ dùng một lần, và các chênh lệch cần có kiểm định thống kê.
+\end{enumerate}
+Từ đó nhóm đặt mục tiêu: (1) trả về Top-$K$ sản phẩm cho mọi loại người dùng, kể cả khi chưa có lịch sử; (2) tận dụng phản hồi ngầm gồm loại sự kiện và thời điểm;
+(3) đánh giá bằng độ đo ngoại tuyến có khoảng tin cậy và đối chứng phù hợp; (4) có bản trình diễn (demo) tương tác.
+
+\textbf{Đóng góp.} (i) Một hệ lai với bộ định tuyến chọn mô-đun theo nhóm người dùng, mô-đun chọn trên tập xác thực.
+(ii) Đánh giá theo hai giao thức: giao thức chuẩn và giao thức ``chỉ sản phẩm mới'' (loại sản phẩm người dùng đã tương tác khỏi cả nhãn lẫn danh sách gợi ý), vì phần lớn lợi thế của mô hình có lịch sử đến từ gợi ý lại sản phẩm cũ.
+(iii) Mô-đun ``nhắc lại'' khai thác trực tiếp loại sự kiện và thời điểm; nhánh theo phiên dùng thêm ALS, loại sự kiện và thời điểm làm đặc trưng xếp hạng.
+(iv) Quy trình chạy toàn bộ tháng 11 trên máy 14\,GB RAM.
+
+% ====================================================================================================
+\section{Bộ dữ liệu}
+Nhóm dùng bộ \emph{eCommerce behavior data from multi category store} \cite{rees46} (REES46, Kaggle) gồm nhật ký tương tác của một cửa hàng trực tuyến đa ngành (điện tử, thiết bị gia dụng, thời trang\ldots):
 42,4 triệu sự kiện tháng 10 và 67,5 triệu sự kiện tháng 11/2019 (khoảng 14,7\,GB CSV). Mỗi dòng là một sự kiện xem (\code{view}), thêm vào giỏ (\code{cart}) hoặc mua (\code{purchase}) một sản phẩm.
-Tháng 11 có 13,78 triệu phiên, 3,70 triệu người dùng và 190.662 sản phẩm. Bảng~\ref{tab:fields} mô tả các trường và cách nhóm dùng chúng.
+Bảng~\ref{tab:fields} mô tả các trường và cách nhóm dùng chúng; Bảng~\ref{tab:example} là một ví dụ phiên.
 
 \begin{table}[h]
 \centering\small
@@ -92,36 +109,225 @@ Tháng 11 có 13,78 triệu phiên, 3,70 triệu người dùng và 190.662 sả
 \toprule
 \textbf{Trường} & \textbf{Ý nghĩa} & \textbf{Cách dùng}\\
 \midrule
-\code{event\_time} & Thời điểm sự kiện & Chia dữ liệu theo thời gian; thứ tự trong phiên; độ mới của tương tác (giảm trọng số, mô-đun nhắc lại)\\
+\code{event\_time} & Thời điểm sự kiện (UTC) & Chia dữ liệu theo thời gian; thứ tự trong phiên; độ mới của tương tác (giảm trọng số, mô-đun nhắc lại)\\
 \code{event\_type} & \code{view} · \code{cart} · \code{purchase} & Trọng số 1 · 3 · 5 (ALS, xu hướng); xác suất quay lại (nhắc lại); nhãn dương = thêm giỏ hoặc mua\\
 \code{product\_id} & Mã sản phẩm & Sản phẩm được gợi ý\\
 \code{category\_id} & Mã danh mục (luôn có) & Vector nội dung, phổ biến theo danh mục, đặc trưng LightGBM\\
-\code{category\_code} & Tên danh mục phân cấp, thiếu 32\% & Hiển thị trong demo\\
-\code{brand} & Thương hiệu, thiếu 14\% & Vector nội dung; token thông tin bổ sung cho Item2Vec\\
+\code{category\_code} & Tên danh mục phân cấp, ví dụ \code{electronics.smartphone} & Hiển thị trong demo\\
+\code{brand} & Thương hiệu & Vector nội dung; token thông tin bổ sung cho Item2Vec\\
 \code{price} & Giá tại thời điểm sự kiện & Khoảng giá trong vector nội dung; tỉ lệ giá trong LightGBM\\
-\code{user\_id} & Mã người dùng ẩn danh & Lịch sử, nhóm người dùng, ALS\\
-\code{user\_session} & Mã phiên & Mô hình theo phiên; giỏ hàng cho FP-Growth\\
+\code{user\_id} & Mã người dùng ẩn danh, cố định & Lịch sử, nhóm người dùng, ALS\\
+\code{user\_session} & Mã phiên (UUID) & Mô hình theo phiên; giỏ hàng cho FP-Growth\\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\subsection{Khảo sát dữ liệu}
-\begin{itemize}
-  \item Chỉ 11,8\% người dùng có lượt mua, nên nhãn dương được chọn là thêm giỏ hoặc mua.
-  \item \code{category\_code} thiếu 32\% và tầng thứ ba (\code{item\_type}) thiếu hơn 70\%, nên mô hình theo nội dung dùng \code{category\_id}, thương hiệu và khoảng giá.
-  \item Lưu lượng tăng đột biến ngày 15--17/11 (khoảng 3,7 lần ngày thường, không phải bot). Thử loại bỏ thì ALS kém hơn (\ndcg{} trên tập xác thực 0,161 $\to$ 0,120), nên giữ nguyên dữ liệu.
-  \item Dùng thêm dữ liệu tháng 10 làm ALS kém đi (\ndcg{} xác thực 0,125 so với 0,111 khi chỉ dùng tháng 11) nhưng giúp FP-Growth có thêm luật (480 $\to$ 869 luật theo sản phẩm); vì vậy ALS chỉ huấn luyện trên tháng 11, còn FP-Growth dùng cả hai tháng.
-\end{itemize}
+\begin{table}[h]
+\centering\scriptsize
+\caption{Một phiên mẫu trong dữ liệu (cùng \code{user\_id} và \code{user\_session}; danh mục \code{electronics.smartphone}, thương hiệu \code{apple}).}\label{tab:example}
+\begin{tabular}{@{}llrr@{}}
+\toprule
+\textbf{event\_time} & \textbf{event\_type} & \textbf{product\_id} & \textbf{price}\\
+\midrule
+12:13:33 & view & 1005115 & 915,08\\
+12:13:54 & view & 1003317 & 946,74\\
+12:14:41 & view & 1004249 & 739,79\\
+12:14:59 & \textbf{cart} & 1004249 & 739,79\\
+12:15:25 & \textbf{purchase} & 1004249 & 739,79\\
+12:15:58 & view & 1004249 & 739,79\\
+\bottomrule
+\end{tabular}
+\end{table}
 
-\subsection{Nhóm người dùng}
-Dữ liệu không có cờ đăng nhập. Nhóm xác định nhóm người dùng bằng số sự kiện của họ \emph{trước} tuần đánh giá:
-\emph{chưa có lịch sử} (0 sự kiện), \emph{ít lịch sử} (1--4) và \emph{nhiều lịch sử} (\gex 5). Với nhánh theo phiên, ``khách'' được suy ra là phiên mà \code{user\_id} chưa từng xuất hiện trước đó (``lần đầu ghé''); đây là một xấp xỉ, không phải nhãn gốc.
-Trong tuần kiểm tra (toàn bộ tháng 11), 203.462 người dùng có ít nhất một lượt thêm giỏ hoặc mua: 66.435 người chưa có lịch sử, 23.147 ít lịch sử và 113.880 nhiều lịch sử.
+Nhóm dùng tháng 11 làm dữ liệu chính (huấn luyện, xác thực và kiểm tra), và dùng thêm tháng 10 cho riêng gợi ý mua kèm (Mục~\ref{sec:prep}).
+Phần người dùng có lịch sử chạy trên toàn bộ tháng 11; các phần còn lại chạy trên một mẫu 5\% người dùng (3,39 triệu sự kiện, 185.289 người dùng).
 
 % ====================================================================================================
-\section{Phương pháp}
+\section{Đặc điểm của bộ dữ liệu}\label{sec:eda}
+Bảng~\ref{tab:stats} tóm tắt các đặc điểm chính của tháng 11 (tính trên toàn bộ 67,5 triệu sự kiện).
+
+\begin{table}[h]
+\centering\small
+\caption{Đặc điểm tháng 11/2019 (toàn bộ dữ liệu).}\label{tab:stats}
+\begin{tabular}{@{}p{0.47\textwidth}p{0.45\textwidth}@{}}
+\toprule
+\textbf{Đại lượng} & \textbf{Giá trị}\\
+\midrule
+Sự kiện & 67.501.979\\
+\quad xem / thêm giỏ / mua & 94,15\% / 4,49\% / 1,36\%\\
+Người dùng / sản phẩm / phiên / danh mục & 3.696.117 / 190.662 / 13.776.060 / 684\\
+Cặp (người dùng, sản phẩm) khác nhau & 34,4 triệu, mật độ $4{,}9\cdot10^{-5}$\\
+Sự kiện mỗi người dùng & trung vị 5, trung bình 18,3, p90 45\\
+\quad người dùng chỉ có 1 sự kiện / có $\ge$5 sự kiện & 20,6\% / 53,6\%\\
+\quad người dùng có thêm giỏ hoặc mua / có mua & 23,5\% / 11,8\%\\
+Phiên mỗi người dùng & trung vị 2; 44,3\% người dùng chỉ có 1 phiên\\
+Sự kiện mỗi phiên & trung vị 2, trung bình 4,9; 36,3\% phiên chỉ có 1 sự kiện\\
+Phiên có $\ge$2 sản phẩm khác nhau & 48,4\%; trong đó 61,3\% chỉ thuộc một danh mục\\
+Sự kiện mỗi sản phẩm & trung vị 35, trung bình 354\\
+\quad 1\% / 10\% sản phẩm phổ biến nhất chiếm & 49,7\% / 82,8\% số sự kiện\\
+Giá sản phẩm & trung vị 59,98; p90 407,66; tối đa 2.574,07\\
+Thiếu \code{category\_code} / \code{brand} & 32,4\% / 13,7\% số sự kiện\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Phễu hành vi và nhãn.} Cứ 100 lượt xem có khoảng 4,8 lượt thêm giỏ, và 30\% lượt thêm giỏ dẫn đến mua. Chỉ 11,8\% người dùng có lượt mua, nên nếu chỉ dùng mua làm nhãn thì quá ít người dùng để đánh giá;
+nhóm chọn nhãn dương là \emph{thêm giỏ hoặc mua} (23,5\% người dùng).
+
+\textbf{Thưa và đuôi dài.} Mỗi người dùng chỉ chạm trung bình 9,3 sản phẩm khác nhau trên 190.662 sản phẩm, nên ma trận tương tác cực thưa.
+Số sự kiện tập trung mạnh vào một ít sản phẩm (1\% sản phẩm chiếm 49,7\% sự kiện), trong khi 10,3\% sản phẩm có dưới 3 sự kiện: các sản phẩm này gần như không học được bằng lọc cộng tác.
+
+\textbf{Hoạt động người dùng và phiên.} Phân bố số sự kiện mỗi người dùng rất lệch (trung vị 5, trung bình 18,3). Phiên ngắn: một nửa phiên có không quá 2 sự kiện, và chỉ 48,4\% phiên có từ 2 sản phẩm khác nhau trở lên, tức là chỉ những phiên này cho ra cặp ``sản phẩm hiện tại \ra{} sản phẩm tiếp theo''.
+Phần lớn phiên nhiều sản phẩm nằm trong một danh mục (61,3\%), cho thấy người dùng thường so sánh các sản phẩm thay thế nhau.
+
+\textbf{Dữ liệu thiếu.} \code{category\_code} thiếu 32\% và tầng thứ ba của nó thiếu hơn 70\%; \code{brand} thiếu 14\%; 0,28\% sự kiện có giá bằng 0. \code{category\_id} và \code{user\_id} luôn có.
+
+\textbf{Biến động theo thời gian.} Lưu lượng thường ngày khoảng 1,7 triệu sự kiện, nhưng tăng vọt ngày 15--17/11 (6,2--6,5 triệu, khoảng 3,7 lần; Hình~\ref{fig:daily}). Nhóm đã kiểm tra và đây không phải lưu lượng bot.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+  \begin{axis}[ybar, bar width=5pt, width=0.95\linewidth, height=4.2cm, ymin=0, ymax=7,
+      xmin=0.3, xmax=30.7, xtick={1,5,10,15,17,20,24,30}, ylabel={triệu sự kiện}, ylabel style={font=\small},
+      x tick label style={font=\scriptsize}, y tick label style={font=\scriptsize},
+      axis x line*=bottom, axis y line*=left, ymajorgrids, grid style={muted!30}]
+    \addplot[fill=accentlight, draw=none] coordinates {(1,1.45) (2,1.56) (3,1.57) (4,1.79) (5,1.72) (6,1.69) (7,1.80) (8,1.90) (9,1.88) (10,1.94)
+      (11,2.01) (12,1.99) (13,2.02) (14,3.07) (18,2.02) (19,1.73) (20,1.70) (21,1.68) (22,1.57) (23,1.56)
+      (24,1.59) (25,1.59) (26,1.65) (27,1.65) (28,1.66) (29,1.85) (30,1.75)};
+    \addplot[fill=accent, draw=none] coordinates {(15,6.22) (16,6.50) (17,6.40)};
+  \end{axis}
+\end{tikzpicture}
+\caption{Số sự kiện mỗi ngày trong tháng 11/2019; ngày 15--17/11 tăng khoảng 3,7 lần.}\label{fig:daily}
+\end{figure}
+
+\textbf{Hành vi quay lại.} Trên mẫu 5\%, với các sản phẩm người dùng đã chạm tới, xác suất họ thêm giỏ hoặc mua sản phẩm đó trong tuần kiểm tra là 0,12\% nếu trước đó chỉ xem, 1,38\% nếu đã thêm giỏ chưa mua và 2,64\% nếu đã mua;
+1,29\% nếu sự kiện cuối cách chưa đến 1 ngày và 0,06\% nếu cách 14--31 ngày. Loại sự kiện và độ mới vì vậy dự báo tốt việc quay lại. Mặt khác, 80,3\% sản phẩm được thêm giỏ hoặc mua ở tuần kiểm tra là sản phẩm người dùng chưa từng thấy.
+
+\textbf{Nhóm người dùng ở tuần kiểm tra.} Trong 203.462 người dùng có ít nhất một lượt thêm giỏ hoặc mua ở tuần 24--30/11, 66.435 người (33\%) chưa có sự kiện nào trước tuần đó, 23.147 người có 1--4 sự kiện và 113.880 người có từ 5 sự kiện.
+
+\textbf{Hệ quả cho thiết kế.} (1) Cần nhánh riêng cho người dùng chưa có lịch sử (theo phiên, theo nội dung, xu hướng) bên cạnh lọc cộng tác.
+(2) Trọng số sự kiện nên phân biệt xem / thêm giỏ / mua và giảm theo thời gian. (3) Gợi ý lại sản phẩm cũ là một tín hiệu mạnh nhưng phải đánh giá riêng khả năng khám phá.
+(4) Nội dung sản phẩm nên dựa vào \code{category\_id}, thương hiệu và giá thay vì \code{category\_code}.
+
+% ====================================================================================================
+\section{Xử lý dữ liệu}\label{sec:prep}
+\subsection{Đọc và nén dữ liệu}
+Tệp CSV được đọc theo khối 1 triệu dòng và ghi ra Parquet với kiểu dữ liệu gọn (\code{price} dạng \code{float32}, mã số dạng \code{int64}), bỏ hậu tố ``UTC'' của \code{event\_time}.
+Với toàn bộ tháng 11, nhóm nén thêm: mã hoá từ điển các cột chuỗi ít giá trị (\code{event\_type}, \code{brand}, \code{category\_code}) và băm \code{user\_session} (UUID 36 ký tự, khoảng 2,7\,GB) thành số nguyên 64 bit từ 60 bit đầu.
+Mã phiên chỉ dùng để gom nhóm nên chỉ cần định danh; với khoảng $10^7$ phiên xác suất va chạm khoảng $10^{-4}$; phiên thiếu mã nhận một mã âm riêng.
+Tệp tháng 11 giảm còn 908\,MB và dữ liệu được giữ theo thứ tự thời gian để không phải sắp xếp lại khi đọc.
+
+\subsection{Lấy mẫu}
+Mẫu 5\% được lấy \emph{theo người dùng} chứ không theo dòng: giữ người dùng có
+\[ (\code{user\_id}\cdot 2654435761) \bmod 100 < 5 \]
+(nhân với một số lớn để các mã liền nhau không rơi vào cùng một nhóm).
+Cách này giữ nguyên toàn bộ lịch sử và các phiên, giỏ hàng của người được chọn. Mẫu có đặc điểm gần như trùng toàn bộ dữ liệu (xem 94,2\%, thêm giỏ 4,5\%, mua 1,3\%; trung vị 5 sự kiện mỗi người dùng; 48,6\% phiên có từ 2 sản phẩm).
+
+\subsection{Làm sạch}
+\begin{itemize}
+  \item \textbf{Đợt tăng đột biến 15--17/11 được giữ lại.} Thử loại bỏ thì ALS kém hơn (\ndcg{} trên tập xác thực 0,161 \ra{} 0,120), nên dữ liệu được giữ nguyên.
+  \item \textbf{Dữ liệu thiếu.} Không dùng \code{category\_code} trong mô hình (chỉ hiển thị); sản phẩm thiếu thương hiệu không có khối thương hiệu trong vector nội dung và không có token thương hiệu trong Item2Vec.
+  \item \textbf{Sản phẩm quá hiếm.} ALS bỏ sản phẩm có dưới 3 sự kiện trong dữ liệu huấn luyện; FP-Growth chỉ giữ sản phẩm xuất hiện trong ít nhất 2 giỏ.
+  \item \textbf{Lượt xem lặp.} Trong chuỗi phiên, các lượt xem liên tiếp cùng một sản phẩm được gộp làm một (ví dụ ở Bảng~\ref{tab:example}: 4 sự kiện cuối là một bước).
+\end{itemize}
+
+\subsection{Biến đổi phản hồi ngầm}
+\begin{itemize}
+  \item \textbf{Nhãn dương}: sản phẩm được thêm giỏ hoặc mua trong tuần đánh giá (Mục~\ref{sec:eda}).
+  \item \textbf{Trọng số sự kiện}: xem 1, thêm giỏ 3, mua 5 (ALS, xu hướng 7 ngày, hồ sơ nội dung); với ALS và hồ sơ nội dung, mỗi sự kiện nhân thêm hệ số giảm theo tuổi $2^{-a/7}$, $a$ là số ngày từ sự kiện đến sự kiện cuối của dữ liệu huấn luyện.
+  \item \textbf{Nhóm người dùng}: theo số sự kiện \emph{trước} tuần đánh giá: chưa có lịch sử (0), ít lịch sử (1--4), nhiều lịch sử (\gex 5). Vì không có cờ đăng nhập, ``khách'' của nhánh theo phiên được xấp xỉ là phiên mà \code{user\_id} chưa từng xuất hiện trước đó.
+\end{itemize}
+
+\subsection{Chia dữ liệu theo thời gian}
+Dữ liệu chia theo thời gian (Hình~\ref{fig:split}). Mọi lựa chọn (siêu tham số, mô-đun của từng nhóm, trọng số kết hợp) được chốt trên \emph{tuần xác thực} 17--23/11 với mô hình huấn luyện trên dữ liệu trước 17/11.
+Sau đó các mô hình được huấn luyện lại trên toàn bộ dữ liệu trước 24/11 (với toàn bộ tháng 11: 55,75 triệu sự kiện) và chấm \emph{một lần} trên tuần kiểm tra 24--30/11.
+Chia theo thời gian thay vì ngẫu nhiên để mô hình không thấy ``tương lai'', đúng với cách hệ được dùng thực tế.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[font=\footnotesize]
+  \fill[accentlight] (0,0) rectangle (8.2,0.6);
+  \fill[accent!55]  (8.2,0) rectangle (10.6,0.6);
+  \fill[accent]     (10.6,0) rectangle (13,0.6);
+  \node at (4.1,0.3) {huấn luyện (lịch sử)};
+  \node[white] at (9.4,0.3) {xác thực};
+  \node[white] at (11.8,0.3) {kiểm tra};
+  \node[below, text=muted] at (0,0) {1/11};
+  \node[below, text=muted] at (8.2,0) {17/11};
+  \node[below, text=muted] at (10.6,0) {24/11};
+  \node[below, text=muted] at (13,0) {30/11};
+\end{tikzpicture}
+\caption{Chia dữ liệu theo thời gian.}\label{fig:split}
+\end{figure}
+
+\subsection{Dữ liệu cho từng nhánh}
+\begin{itemize}
+  \item \textbf{Ma trận người dùng $\times$ sản phẩm} (ALS, nội dung): một ô cho mỗi cặp đã tương tác, giá trị theo công thức ở Mục~\ref{sec:als}.
+  \item \textbf{Chuỗi phiên} (co-visitation, Item2Vec, LightGBM): danh sách sản phẩm theo thứ tự thời gian của mỗi phiên có từ 2 bước. Mỗi tiền tố của chuỗi là một truy vấn, nhãn là sản phẩm ở bước kế tiếp; 20.000 phiên kiểm tra cho 89.460 truy vấn.
+  \item \textbf{Giỏ hàng} (FP-Growth): tập sản phẩm được thêm giỏ hoặc mua trong cùng một phiên, chỉ giữ giỏ có từ 2 sản phẩm.
+  \item \textbf{Tháng 10}: dùng thêm tháng 10 làm ALS kém đi (\ndcg{} xác thực 0,111 so với 0,125 khi chỉ dùng tháng 11) nhưng giúp FP-Growth có thêm luật (480 \ra{} 869 luật theo sản phẩm); vì vậy ALS chỉ huấn luyện trên tháng 11, còn FP-Growth dùng cả hai tháng.
+\end{itemize}
+
+\subsection{Xử lý toàn bộ tháng 11 trên máy 14\,GB RAM}
+Bản đầy đủ của bảng dữ liệu vượt bộ nhớ nếu đọc nguyên dạng; tiến trình bị hệ điều hành thu hồi (OOM) hai lần trước khi nhóm áp dụng các cách sau:
+\begin{itemize}
+  \item giữ các cột chuỗi ở dạng mã hoá từ điển khi đọc và dùng mã phiên đã băm (ở trên);
+  \item cắt dữ liệu theo vị trí (dữ liệu đã sắp theo thời gian) thay vì lọc cả bảng;
+  \item gom ma trận ALS, tính điểm, bảng xác suất của mô-đun nhắc lại và phổ biến theo danh mục theo từng khối (chunk) thay vì tạo bản sao toàn bảng;
+  \item chạy hai giai đoạn (chọn trên xác thực, rồi kiểm tra) trong hai tiến trình riêng, lưu điểm xác thực để có thể chạy lại.
+\end{itemize}
+Kết quả trên mẫu 5\% sau khi sửa trùng khớp từng dòng với kết quả trước khi sửa.
+
+% ====================================================================================================
+\section{Các phương pháp liên quan}\label{sec:related}
+Mục này tóm tắt các phương pháp nền tảng mà hệ của nhóm dựa vào; cấu hình cụ thể ở Mục~\ref{sec:algo}.
+
+\subsection{Đối chứng theo độ phổ biến}
+Gợi ý các sản phẩm được tương tác nhiều nhất (toàn cục, trong một cửa sổ thời gian gần đây, hoặc trong danh mục người dùng quan tâm). Phương pháp không cá nhân hoá nhưng là đối chứng mạnh trên dữ liệu lệch phổ biến, và là lựa chọn mặc định khi chưa có thông tin về người dùng.
+
+\subsection{Lọc cộng tác bằng phân rã ma trận cho phản hồi ngầm}
+Lọc cộng tác học từ hành vi của nhiều người dùng: người có hành vi giống nhau thích sản phẩm giống nhau. Với phản hồi ngầm, Hu và cộng sự \cite{hu2008} tách mỗi quan sát $r_{ui}\ge0$ thành \emph{sở thích} $p_{ui}=\mathbb{1}[r_{ui}>0]$ và \emph{độ tin cậy} $c_{ui}=1+\alpha r_{ui}$, rồi học vector ẩn $x_u, y_i\in\mathbb{R}^f$ bằng
+\[
+  \min_{x,y}\ \sum_{u,i} c_{ui}\bigl(p_{ui}-x_u^\top y_i\bigr)^2 + \lambda\Bigl(\sum_u\|x_u\|^2+\sum_i\|y_i\|^2\Bigr).
+\]
+Tổng chạy trên \emph{mọi} cặp (kể cả cặp chưa tương tác, coi là sở thích 0 với độ tin cậy thấp). Cố định $y$ thì bài toán theo $x_u$ có nghiệm đóng $x_u=(Y^\top C^u Y+\lambda I)^{-1}Y^\top C^u p(u)$, và ngược lại;
+thuật toán \emph{bình phương tối thiểu luân phiên} (ALS) lặp hai bước này. Điểm gợi ý là $x_u^\top y_i$.
+
+\subsection{Gợi ý theo nội dung}
+Mỗi sản phẩm được biểu diễn bằng vector thuộc tính (danh mục, thương hiệu, giá); hồ sơ người dùng là tổng hợp vector các sản phẩm họ đã tương tác; sản phẩm được xếp theo độ tương đồng cosine với hồ sơ.
+Phương pháp không cần người dùng khác nên dùng được cho người dùng mới chỉ có vài tương tác hoặc chỉ khai báo sở thích, và cho sản phẩm mới chưa có tương tác.
+
+\subsection{Gợi ý theo phiên}
+Khi không biết người dùng, hệ dựa vào các sản phẩm vừa xem trong phiên.
+\textbf{Đồng xuất hiện (co-visitation)} đếm số lần hai sản phẩm xuất hiện gần nhau trong cùng phiên và gợi ý ``láng giềng'' của sản phẩm vừa xem; đây là đối chứng rất mạnh cho bài toán dự đoán sản phẩm tiếp theo.
+\textbf{Item2Vec} \cite{barkan2016} coi mỗi phiên là một ``câu'' và mỗi sản phẩm là một ``từ'', rồi học vector sản phẩm bằng Word2Vec skip-gram với lấy mẫu âm:
+\[
+  \max\ \sum_{(i,j)} \Bigl[\log\sigma(v_j^\top v_i) + \sum_{k=1}^{N}\log\sigma(-v_{n_k}^\top v_i)\Bigr],
+\]
+trong đó $(i,j)$ là cặp sản phẩm cùng cửa sổ trong một phiên và $n_k$ là sản phẩm lấy mẫu ngẫu nhiên. Sản phẩm hay xuất hiện cùng ngữ cảnh có vector gần nhau, kể cả khi ít khi đi liền nhau.
+
+\subsection{Học xếp hạng với cây tăng cường}
+Học xếp hạng (learning to rank) huấn luyện một hàm điểm $s(q,i)$ từ các đặc trưng của cặp (truy vấn, ứng viên) sao cho thứ tự theo $s$ tốt theo một độ đo xếp hạng.
+LambdaRank \cite{burges2010} dùng gradient theo cặp, có trọng số bằng mức thay đổi NDCG khi đổi chỗ hai ứng viên:
+\[
+  \lambda_{ij} = \frac{-\sigma}{1+e^{\sigma(s_i-s_j)}}\,\bigl|\Delta\mathrm{NDCG}_{ij}\bigr|,
+\]
+với $i$ là ứng viên đúng, $j$ là ứng viên sai. LightGBM \cite{ke2017} là thư viện cây quyết định tăng cường theo gradient (GBDT) hiệu quả, hỗ trợ mục tiêu này.
+Kiến trúc hai tầng phổ biến là: tầng sinh ứng viên (nhanh, độ phủ cao) và tầng xếp hạng lại (chính xác hơn, dùng nhiều đặc trưng).
+
+\subsection{Hệ gợi ý lai và kết hợp thứ hạng}
+Hệ lai \cite{burke2002} kết hợp nhiều phương pháp để bù nhược điểm của nhau. Hai cách được dùng trong báo cáo: \emph{chuyển đổi} (switching), chọn phương pháp theo tình huống, ví dụ theo lượng lịch sử của người dùng;
+và \emph{kết hợp có trọng số}. Vì các mô hình có thang điểm khác nhau, kết hợp theo thứ hạng an toàn hơn kết hợp theo điểm: reciprocal rank fusion \cite{cormack2009} cho mỗi sản phẩm điểm $\sum_m 1/(k+\mathrm{rank}_m(i))$.
+
+\subsection{Luật kết hợp}
+Với tập giỏ hàng, luật $A\Rightarrow B$ có độ hỗ trợ $\mathrm{supp}(A\cup B)$ (tỉ lệ giỏ chứa cả $A$ và $B$), độ tin cậy $\mathrm{conf}=\mathrm{supp}(A\cup B)/\mathrm{supp}(A)$ và độ nâng $\mathrm{lift}=\mathrm{conf}/\mathrm{supp}(B)$.
+FP-Growth \cite{han2000} tìm các tập phổ biến mà không phải sinh ứng viên như Apriori: nén giỏ hàng vào một cây tiền tố (FP-tree) rồi khai thác đệ quy. Luật kết hợp phù hợp với gợi ý ``thường được mua cùng''.
+
+% ====================================================================================================
+\section{Thuật toán đề xuất}\label{sec:algo}
 \subsection{Kiến trúc tổng quan}
 Hệ gồm một bộ định tuyến và các mô-đun gợi ý (Hình~\ref{fig:arch}). Bộ định tuyến chọn mô-đun theo nhóm người dùng; mô-đun của mỗi nhóm được chọn trên tập xác thực.
+Ngoài ra, trang sản phẩm dùng nhánh theo phiên và trang giỏ hàng dùng nhánh mua kèm.
 
 \begin{figure}[h]
 \centering
@@ -151,7 +357,7 @@ Hệ gồm một bộ định tuyến và các mô-đun gợi ý (Hình~\ref{fig
 \subsection{Đối chứng}
 \textbf{PopularRecent} xếp sản phẩm theo số tương tác trong 7 ngày gần nhất (xu hướng). \textbf{PopularByCategory} xếp sản phẩm phổ biến trong từng danh mục mà người dùng đã quan tâm; nhóm chưa có lịch sử rơi về xu hướng.
 
-\subsection{ALS cho phản hồi ngầm}
+\subsection{ALS cho phản hồi ngầm}\label{sec:als}
 Với mỗi cặp (người dùng $u$, sản phẩm $i$), điểm tương tác là tổng trọng số sự kiện (xem 1, thêm giỏ 3, mua 5), mỗi sự kiện giảm dần theo tuổi với chu kỳ bán rã 7 ngày:
 \[
   r_{ui} = \log\Bigl(1 + \min\bigl(\textstyle\sum_{\text{view}} w\,2^{-a/7},\,3\bigr) + \sum_{\text{cart,purchase}} w\,2^{-a/7}\Bigr),
@@ -176,9 +382,7 @@ Bộ định tuyến gán người dùng vào nhóm (chưa có / ít / nhiều l
 
 \subsection{Mô-đun nhắc lại: dùng loại sự kiện và thời điểm}\label{sec:repeat}
 Loại sự kiện và thời gian đã được dùng ở trọng số 1/3/5, giảm trọng số theo tuổi và chia dữ liệu, nhưng chưa dùng để dự đoán \emph{sản phẩm nào người dùng sẽ quay lại}.
-Trên mẫu 5\%, với các sản phẩm người dùng đã chạm tới, xác suất họ thêm giỏ hoặc mua lại trong tuần kiểm tra là 0,12\% nếu trước đó chỉ xem, 1,38\% nếu đã thêm giỏ chưa mua và 2,64\% nếu đã mua;
-nếu sự kiện cuối cách chưa đến 1 ngày là 1,29\%, và 0,06\% nếu cách 14--31 ngày. Trong các sản phẩm được thêm giỏ hoặc mua ở tuần kiểm tra, 80,3\% là sản phẩm người dùng chưa từng thấy.
-
+Mục~\ref{sec:eda} cho thấy xác suất quay lại phụ thuộc mạnh vào loại sự kiện mạnh nhất và độ mới.
 \textbf{RepeatModel} xếp các sản phẩm người dùng đã tương tác trong 31 ngày gần nhất theo xác suất
 \[
   P\bigl(\text{quay lại trong 7 ngày}\ \big|\ \text{loại sự kiện mạnh nhất},\ \text{nhóm độ mới}\bigr),
@@ -189,38 +393,27 @@ Nhóm cũng thử \textbf{RecentIntent} (co-visitation từ các sự kiện g�
 
 \subsection{Gợi ý theo phiên}
 \textbf{Co-visitation} đếm các cặp sản phẩm cách nhau tối đa 3 bước trong cùng một phiên, có trọng số tăng dần theo thời gian của phiên (phiên gần đây quan trọng hơn); truy vấn dùng 3 sản phẩm gần nhất, giảm trọng số 0,7 mỗi bước, giữ 50 láng giềng mỗi sản phẩm.
-\textbf{Item2Vec} \cite{barkan2016} là Word2Vec 64 chiều trên chuỗi sản phẩm của phiên, có thêm token danh mục và thương hiệu; truy vấn từ 5 sản phẩm gần nhất theo cosine.
+\textbf{Item2Vec} \cite{barkan2016} là Word2Vec skip-gram 64 chiều trên chuỗi sản phẩm của phiên, có thêm token danh mục và thương hiệu; truy vấn từ 5 sản phẩm gần nhất theo cosine.
 \textbf{Bộ xếp hạng lại LightGBM} \cite{ke2017} (mục tiêu LambdaRank \cite{burges2010}) xếp lại ứng viên gồm 30 từ co-visitation, 30 từ Item2Vec và 10 sản phẩm xem lại, với 14 đặc trưng
 (hạng và điểm co-visitation, độ tương đồng và hạng Item2Vec, đã xem lại, số bước kể từ lần xem, cùng danh mục, cùng thương hiệu, tỉ lệ giá, độ phổ biến, tỉ lệ thêm giỏ, độ dài phiên, số ứng viên co-visitation).
-Mô hình học từ 72.552 truy vấn của tuần xác thực. Tập ứng viên chỉ chứa 52,7\% sản phẩm kế tiếp, đây là trần của mọi bộ xếp hạng lại.
+Mô hình học từ 72.552 truy vấn của tuần xác thực. Tập ứng viên chỉ chứa 52,7\% sản phẩm kế tiếp, đây là trần của mọi bộ xếp hạng lại. Đây là bản dùng trong demo.
+
+\textbf{Bản mở rộng (chỉ ngoại tuyến).} Nhóm thêm bốn nhóm tín hiệu vào LightGBM, tổng cộng 35 đặc trưng:
+\begin{itemize}
+  \item \emph{ALS} (5 đặc trưng và thêm ứng viên): phiên của khách vẫn thường thuộc một mã người dùng đã có lịch sử (71,7\% phiên kiểm tra), nên nhóm dùng điểm ALS giữa người dùng và ứng viên, hạng của điểm đó, độ tương đồng ALS giữa ứng viên và sản phẩm vừa xem, người dùng có trong ALS hay không, số sự kiện lịch sử; ứng viên thêm là 10 sản phẩm ALS đầu của người dùng và 10 láng giềng ALS của sản phẩm cuối (tỉ lệ ứng viên chứa sản phẩm kế tiếp 52,7\% \ra{} 54,7\%);
+  \item \emph{loại sự kiện} (4): loại sự kiện ở bước cuối, loại mạnh nhất và số lượt thêm giỏ trong phiên, loại mạnh nhất người dùng đã có với chính ứng viên;
+  \item \emph{thời điểm} (8): khoảng cách giữa hai bước cuối, độ dài phiên tính bằng giây, giờ trong ngày, độ phổ biến và tỉ lệ thêm giỏ của sản phẩm trong 7 ngày cuối, xu hướng, tuổi của sản phẩm, số ngày kể từ lần xuất hiện cuối;
+  \item \emph{ý định phiên} (4): tỉ lệ sản phẩm trong phiên cùng danh mục, cùng thương hiệu với ứng viên; ứng viên cùng danh mục với hai sản phẩm cuối; giá so với giá trung bình phiên.
+\end{itemize}
+Bản này học trên toàn bộ 81.043 phiên của tuần xác thực (chỉ giữ truy vấn có sản phẩm đúng trong tập ứng viên, vì các truy vấn còn lại không cho gradient).
 
 \subsection{Gợi ý mua kèm}
-Giỏ hàng là các sản phẩm thêm giỏ hoặc mua trong cùng phiên. Nhóm khai thác luật kết hợp bằng FP-Growth \cite{han2000} (\code{mlxtend}). Với sản phẩm trong giỏ, hệ trả luật theo sản phẩm trước, rồi sản phẩm phổ biến cùng danh mục, rồi luật theo danh mục, cuối cùng là xu hướng.
+Giỏ hàng là các sản phẩm thêm giỏ hoặc mua trong cùng phiên. Nhóm khai thác luật kết hợp bằng FP-Growth \cite{han2000} (\code{mlxtend}, độ tin cậy tối thiểu 0,05, tập tối đa 3 sản phẩm), ở hai mức: theo sản phẩm và theo danh mục.
+Với sản phẩm trong giỏ, hệ trả luật theo sản phẩm trước, rồi sản phẩm phổ biến cùng danh mục, rồi luật theo danh mục, cuối cùng là xu hướng.
 
 % ====================================================================================================
-\section{Thiết lập thực nghiệm}
-\subsection{Chia dữ liệu và chọn mô hình}
-Dữ liệu chia theo thời gian (Hình~\ref{fig:split}). Mọi lựa chọn (siêu tham số, mô-đun của từng nhóm, trọng số kết hợp) được chốt trên \emph{tuần xác thực} 17--23/11 với mô hình huấn luyện trên dữ liệu trước 17/11.
-Sau đó các mô hình được huấn luyện lại trên toàn bộ dữ liệu trước 24/11 (với toàn bộ tháng 11: 55,75 triệu sự kiện) và chấm \emph{một lần} trên tuần kiểm tra 24--30/11.
-
-\begin{figure}[h]
-\centering
-\begin{tikzpicture}[font=\footnotesize]
-  \fill[accentlight] (0,0) rectangle (8.2,0.6);
-  \fill[accent!55]  (8.2,0) rectangle (10.6,0.6);
-  \fill[accent]     (10.6,0) rectangle (13,0.6);
-  \node at (4.1,0.3) {huấn luyện (lịch sử)};
-  \node[white] at (9.4,0.3) {xác thực};
-  \node[white] at (11.8,0.3) {kiểm tra};
-  \node[below, text=muted] at (0,0) {1/11};
-  \node[below, text=muted] at (8.2,0) {17/11};
-  \node[below, text=muted] at (10.6,0) {24/11};
-  \node[below, text=muted] at (13,0) {30/11};
-\end{tikzpicture}
-\caption{Chia dữ liệu theo thời gian.}\label{fig:split}
-\end{figure}
-
-\subsection{Giao thức và độ đo}\label{sec:protocol}
+\section{Kết quả}
+\subsection{Thiết lập thực nghiệm}\label{sec:protocol}
 Với mỗi người dùng, nhãn dương là tập sản phẩm được thêm giỏ hoặc mua trong tuần đánh giá; hệ trả về danh sách $K=10$ sản phẩm. Với $\text{rel}_j\in\{0,1\}$ là sản phẩm hạng $j$ có thuộc nhãn hay không,
 \[
   \text{HitRate@}K = \mathbb{1}\Bigl[\textstyle\sum_{j\le K}\text{rel}_j > 0\Bigr],\qquad
@@ -233,11 +426,8 @@ trung bình trên người dùng. Hai giao thức:
 \end{itemize}
 Khoảng tin cậy 95\% bằng bootstrap (gom theo phiên khi các truy vấn tương quan). So sánh hai hệ thống dùng bootstrap ghép cặp trên cùng người dùng, báo cáo chênh lệch $\Delta$, khoảng tin cậy và $p$.
 
-\subsection{Phạm vi dữ liệu của các kết quả}
-Phần người dùng có lịch sử (Mục~\ref{sec:res-users}) chạy trên \textbf{toàn bộ tháng 11}. Các phần khách, chưa có lịch sử và mua kèm chạy trên \textbf{mẫu 5\% người dùng} (3,39 triệu sự kiện), và siêu tham số của ALS và nội dung được chọn trên mẫu rồi giữ nguyên khi chạy cả tháng. Báo cáo ghi rõ phạm vi này ở từng bảng.
+\textbf{Phạm vi dữ liệu.} Phần người dùng có lịch sử (Mục~\ref{sec:res-users}) chạy trên \textbf{toàn bộ tháng 11}. Các phần khách, chưa có lịch sử và mua kèm chạy trên \textbf{mẫu 5\% người dùng} (3,39 triệu sự kiện), và siêu tham số của ALS và nội dung được chọn trên mẫu rồi giữ nguyên khi chạy cả tháng. Báo cáo ghi rõ phạm vi này ở từng bảng.
 
-% ====================================================================================================
-\section{Kết quả}
 \subsection{Người dùng có lịch sử (toàn bộ tháng 11)}\label{sec:res-users}
 Bảng~\ref{tab:users} so sánh các hệ trên 203.462 người dùng kiểm tra. Router (chuẩn) chọn mô-đun theo giao thức chuẩn; Router (mới) chọn theo giao thức ``chỉ sản phẩm mới''
 (ít lịch sử: ALS + xu hướng; nhiều lịch sử: ALS + nội dung + xu hướng).
@@ -340,19 +530,12 @@ Co-visitation \ra{} Item2Vec & 0,276\\
 
 LightGBM hơn co-visitation $+0{,}083$ ($p<0{,}001$). Đặc trưng quan trọng nhất theo mức tăng thông tin là số bước kể từ lần xem (21,7\%), hạng co-visitation (15,1\%) và điểm co-visitation tương đối (15,1\%).
 Theo loại phiên, 16,3\% số phiên là lần đầu ghé (xấp xỉ khách): LightGBM đạt 0,353 trên phiên lần đầu ghé và 0,343 trên phiên quay lại, nên nhánh này không cần lịch sử người dùng.
-\textbf{Loại sự kiện và thời điểm trong LightGBM.} Nhóm thêm hai nhóm đặc trưng, học lại trên tuần xác thực và đo trên cùng 89.460 truy vấn:
-loại sự kiện (loại sự kiện ở bước cuối, loại mạnh nhất và số lượt thêm giỏ trong phiên, loại mạnh nhất người dùng đã có với chính ứng viên)
-và thời điểm (khoảng cách giữa hai bước cuối, độ dài phiên tính bằng giây, giờ trong ngày, độ phổ biến và tỉ lệ thêm giỏ của sản phẩm trong 7 ngày cuối, xu hướng, tuổi của sản phẩm, số ngày kể từ lần xuất hiện cuối).
-Thêm cả hai đạt \hit{} 0,346 [0,341; 0,351] so với 0,344 của bản 14 đặc trưng chạy lại, chênh lệch $+0{,}002$ [$+0{,}001$; $+0{,}004$], $p<0{,}001$;
+\textbf{Loại sự kiện và thời điểm trong LightGBM} (đặc trưng ở Mục~\ref{sec:algo}), học lại trên tuần xác thực và đo trên cùng 89.460 truy vấn. Thêm cả hai đạt \hit{} 0,346 [0,341; 0,351] so với 0,344 của bản 14 đặc trưng chạy lại, chênh lệch $+0{,}002$ [$+0{,}001$; $+0{,}004$], $p<0{,}001$;
 riêng loại sự kiện $+0{,}002$ ($p=0{,}001$), riêng thời điểm $+0{,}001$ ($p=0{,}12$, không có ý nghĩa).
 Mức tăng có ý nghĩa thống kê nhưng nhỏ, nên demo giữ bản 14 đặc trưng: trong một phiên, số bước kể từ lần xem đã mang gần hết thông tin mà loại sự kiện và thời điểm có thể thêm,
 khác với nhóm có lịch sử (mô-đun nhắc lại, $+0{,}054$).
 
-\textbf{ALS cho nhánh theo phiên và gộp tín hiệu.} Phiên của khách vẫn thường thuộc một mã người dùng đã có lịch sử (71,7\% phiên kiểm tra). Nhóm dùng ALS (cấu hình của mục~\ref{sec:res-users}) theo hai cách:
-5 đặc trưng (điểm ALS giữa người dùng và ứng viên, hạng của điểm đó, độ tương đồng ALS giữa ứng viên và sản phẩm vừa xem, người dùng có trong ALS hay không, số sự kiện lịch sử)
-và thêm ứng viên (10 sản phẩm ALS đầu của người dùng, 10 láng giềng ALS của sản phẩm cuối), nâng tỉ lệ ứng viên chứa sản phẩm kế tiếp từ 52,7\% lên 54,7\%.
-Nhóm cũng thêm 4 đặc trưng ý định phiên (tỉ lệ sản phẩm trong phiên cùng danh mục, cùng thương hiệu với ứng viên; ứng viên cùng danh mục với hai sản phẩm cuối; giá so với giá trung bình phiên).
-Bảng~\ref{tab:session-plus} cho kết quả; mọi dòng đo trên cùng 89.460 truy vấn và so sánh ghép cặp với bản 14 đặc trưng.
+\textbf{ALS cho nhánh theo phiên và gộp tín hiệu} (bản mở rộng ở Mục~\ref{sec:algo}). Bảng~\ref{tab:session-plus} cho kết quả; mọi dòng đo trên cùng 89.460 truy vấn và so sánh ghép cặp với bản 14 đặc trưng.
 
 \begin{table}[h]
 \centering\small
@@ -389,8 +572,20 @@ Chỉ khai thác luật từ tháng 11 cho 0,308: tháng 10 thêm luật nhưng 
 Ở lần chạy cơ sở (ngưỡng đếm tối thiểu 3, \hit{} 0,288), khi sản phẩm truy vấn có luật theo sản phẩm (35,9\% truy vấn), \hit{} của FP-Growth là 0,455 so với 0,340.
 98,3\% gợi ý của FP-Growth cùng danh mục với sản phẩm truy vấn, trong khi ở giỏ thật tỉ lệ này là 66,6\%: hệ nghiêng về sản phẩm thay thế hơn sản phẩm bổ sung.
 
+
 % ====================================================================================================
-\section{Thảo luận và hạn chế}\label{sec:limits}
+\section{Kết luận và nhược điểm}\label{sec:limits}
+\subsection{Kết luận}
+Nhóm xây dựng và đánh giá một hệ gợi ý lai cho sàn thương mại điện tử, trong đó bộ định tuyến chọn mô-đun theo lượng lịch sử của người dùng.
+\begin{itemize}
+  \item Trên toàn bộ tháng 11, hệ cho người dùng có lịch sử đạt \hit{} 0,263 (hơn ALS $+0{,}009$, hơn phổ biến theo danh mục $+0{,}076$) và đạt 0,175 khi chỉ tính sản phẩm chưa từng tương tác sau khi chọn lại mô-đun theo giao thức đó.
+  \item Mô-đun nhắc lại tận dụng loại sự kiện và thời điểm nâng kết quả giao thức chuẩn lên 0,318, nhưng không thay đổi kết quả khám phá sản phẩm mới.
+  \item Nhánh theo phiên với LightGBM xếp hạng lại hơn co-visitation $+0{,}083$; gộp thêm ALS, loại sự kiện, thời điểm nâng lên 0,356 ($+0{,}013$; mẫu 5\%).
+  \item Gợi ý mua kèm bằng FP-Growth đạt 0,312 so với 0,248 của phổ biến cùng danh mục (mẫu 5\%).
+  \item Người dùng chưa có lịch sử nhưng đã xem sản phẩm được phục vụ tốt hơn bằng gợi ý theo phiên thay cho xu hướng (0,380 so với 0,185 ở giao thức ``chỉ sản phẩm mới'', 672 người dùng).
+\end{itemize}
+
+\subsection{Nhược điểm và hạn chế}
 \begin{itemize}
   \item \textbf{Đánh giá ngoại tuyến.} Đánh giá chỉ trên một tuần, chưa có A/B test. Sản phẩm chưa từng tương tác bị coi là không phù hợp nên điểm có thể thấp hơn giá trị thực.
   \item \textbf{Gợi ý lại so với khám phá.} Phần lớn lợi thế của nhóm có lịch sử đến từ gợi ý lại sản phẩm đã biết. Với sản phẩm chưa từng tương tác, bộ định tuyến chỉ hơn xu hướng $+0{,}023$ và mô-đun nhắc lại không cải thiện phần này.
@@ -398,28 +593,14 @@ Chỉ khai thác luật từ tháng 11 cho 0,308: tháng 10 thêm luật nhưng 
   \item \textbf{Phạm vi dữ liệu.} Các phần khách, chưa có lịch sử và mua kèm chỉ chạy trên mẫu 5\%; kết quả của nhóm chưa có lịch sử ở giao thức ``chỉ sản phẩm mới'' dựa trên 672 người dùng. Siêu tham số ALS không được chọn lại cho cả tháng.
   \item \textbf{Không có cờ đăng nhập.} ``Khách'' là xấp xỉ (phiên lần đầu ghé), nhóm thành viên mới không có nhãn riêng nên được đo qua nhóm ít lịch sử; demo đăng ký không được đánh giá riêng.
   \item \textbf{Nhánh theo phiên đã bão hoà.} Gộp ALS, loại sự kiện, thời điểm và ý định phiên đưa \hit{} lên 0,356; thêm dữ liệu huấn luyện, cây lớn hơn hay nhiều cây hơn ở bước cuối đều tăng không quá $+0{,}001$. Bản gộp tín hiệu chưa được đưa vào demo; Item2Vec vẫn chưa dùng loại sự kiện.
-  \item \textbf{Trần ứng viên.} Tập ứng viên của nhánh theo phiên chỉ chứa 52,7\% sản phẩm kế tiếp. Mở rộng từ 30 lên 100 ứng viên mỗi nguồn nâng tỉ lệ này lên 65,9\% nhưng \hit{} chỉ tăng $+0{,}001$ ($p=0{,}094$, mẫu 8.000 phiên), nên giới hạn nằm ở cả bộ xếp hạng chứ không chỉ ở tập ứng viên.
+  \item \textbf{Trần ứng viên.} Tập ứng viên của nhánh theo phiên chỉ chứa 52,7\% sản phẩm kế tiếp (54,7\% khi thêm ALS). Mở rộng từ 30 lên 100 ứng viên mỗi nguồn nâng tỉ lệ này lên 65,9\% nhưng \hit{} chỉ tăng $+0{,}001$ ($p=0{,}094$, mẫu 8.000 phiên), nên giới hạn nằm ở cả bộ xếp hạng chứ không chỉ ở tập ứng viên.
+  \item \textbf{Mua kèm nghiêng về sản phẩm thay thế.} 98,3\% gợi ý của FP-Growth cùng danh mục với sản phẩm truy vấn, trong khi ở giỏ thật tỉ lệ này là 66,6\%.
   \item \textbf{Dữ liệu sản phẩm.} Dữ liệu không có tên hay ảnh sản phẩm; demo hiển thị thương hiệu và danh mục.
 \end{itemize}
 
-% ====================================================================================================
-\section{Kết luận}
-Nhóm xây dựng và đánh giá một hệ gợi ý lai cho sàn thương mại điện tử, trong đó bộ định tuyến chọn mô-đun theo lượng lịch sử của người dùng.
-Trên toàn bộ tháng 11, hệ cho người dùng có lịch sử đạt \hit{} 0,263 (hơn ALS $+0{,}009$, hơn phổ biến theo danh mục $+0{,}076$) và đạt 0,175 khi chỉ tính sản phẩm chưa từng tương tác sau khi chọn lại mô-đun theo giao thức đó.
-Mô-đun nhắc lại tận dụng loại sự kiện và thời điểm nâng kết quả giao thức chuẩn lên 0,318, nhưng không thay đổi kết quả khám phá sản phẩm mới. Nhánh theo phiên với LightGBM xếp hạng lại hơn co-visitation $+0{,}083$, và gộp thêm ALS, loại sự kiện, thời điểm nâng lên 0,356 ($+0{,}013$; mẫu 5\%).
-Hướng phát triển: đa dạng hoá danh sách (MMR) và báo cáo đánh đổi độ chính xác -- độ phủ; đưa bản LightGBM gộp tín hiệu vào demo và mở rộng tập ứng viên của nhánh theo phiên; mở rộng nhánh theo phiên và mua kèm ra toàn bộ dữ liệu; thử nghiệm trực tuyến (A/B).
-
-% ====================================================================================================
-\appendix
-\section{Chạy toàn bộ tháng 11 trên máy 14\,GB RAM}
-Tháng 11 có 67,5 triệu sự kiện; bản đầy đủ của bảng dữ liệu vượt bộ nhớ nếu đọc nguyên dạng. Nhóm thực hiện:
-\begin{itemize}
-  \item mã hoá từ điển các cột chuỗi (\code{event\_type}, \code{brand}, \code{category\_code}) và băm \code{user\_session} thành số nguyên 64 bit (chỉ cần định danh phiên; xác suất va chạm khoảng $10^{-4}$), đưa tệp về 908\,MB;
-  \item cắt dữ liệu theo vị trí (dữ liệu đã sắp theo thời gian) thay vì lọc cả bảng;
-  \item gom ma trận ALS, tính điểm, bảng xác suất của mô-đun nhắc lại và phổ biến theo danh mục theo từng khối (chunk) thay vì tạo bản sao toàn bảng;
-  \item chạy hai giai đoạn (chọn trên xác thực, rồi kiểm tra) trong hai tiến trình riêng, lưu điểm xác thực để có thể chạy lại; bộ nhớ bị hệ điều hành thu hồi (OOM) hai lần trước khi áp dụng các cải tiến này.
-\end{itemize}
-Kết quả trên mẫu 5\% sau khi sửa trùng khớp từng dòng với kết quả trước khi sửa.
+\subsection{Hướng phát triển}
+Đa dạng hoá danh sách (MMR) và báo cáo đánh đổi độ chính xác -- độ phủ; đưa bản LightGBM gộp tín hiệu vào demo và mở rộng tập ứng viên của nhánh theo phiên;
+mở rộng nhánh theo phiên và mua kèm ra toàn bộ dữ liệu; thử nghiệm trực tuyến (A/B).
 
 \begin{thebibliography}{9}
 \bibitem{hu2008} Y.~Hu, Y.~Koren, C.~Volinsky. Collaborative Filtering for Implicit Feedback Datasets. \emph{IEEE ICDM}, 2008.
@@ -428,6 +609,7 @@ Kết quả trên mẫu 5\% sau khi sửa trùng khớp từng dòng với kết
 \bibitem{ke2017} G.~Ke et al. LightGBM: A Highly Efficient Gradient Boosting Decision Tree. \emph{NeurIPS}, 2017.
 \bibitem{burges2010} C.~J.~C. Burges. From RankNet to LambdaRank to LambdaMART: An Overview. Microsoft Research Technical Report MSR-TR-2010-82, 2010.
 \bibitem{cormack2009} G.~V. Cormack, C.~L.~A. Clarke, S.~Buettcher. Reciprocal Rank Fusion Outperforms Condorcet and Individual Rank Learning Methods. \emph{ACM SIGIR}, 2009.
+\bibitem{burke2002} R.~Burke. Hybrid Recommender Systems: Survey and Experiments. \emph{User Modeling and User-Adapted Interaction}, 12(4), 2002.
 \bibitem{rees46} M.~Kechinov. eCommerce behavior data from multi category store (REES46). Kaggle, 2019--2020.
 \end{thebibliography}
 

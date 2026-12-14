@@ -1,0 +1,29 @@
+events 67,501,979
+  view        63,556,110 (94.15%)
+  cart         3,028,930 (4.49%)
+  purchase       916,939 (1.36%)
+cart / view 0.0477, purchase / view 0.0144, purchase / cart 0.303
+missing category_code: 32.4%
+missing brand: 13.7%
+price <= 0: 0.28%
+users 3,696,117, items 190,662, sessions 13,776,060, categories 684
+distinct user-item pairs 34,442,983, density 4.89e-05 (sparsity 99.995112%)
+events per user: p25 2, p50 5, p75 17, p90 45, p99 189, mean 18.26, max 22929
+  users with 1 event 20.6%, 1-4 46.4%, >=5 53.6%
+distinct items per user: p25 1, p50 3, p75 9, p90 23, p99 86, mean 9.32, max 4128
+  users with any cart/purchase 23.5%
+events per item: p25 9, p50 35, p75 133, p90 469, p99 4806.78, mean 354.04, max 670649
+  top 1% items hold 49.7% of events
+  top 10% items hold 82.8% of events
+  top 20% items hold 91.1% of events
+  items with <3 events 10.3%
+events per session: p25 1, p50 2, p75 5, p90 11, p99 36, mean 4.90, max 4128
+  sessions with 1 event 36.3%
+distinct items per session: p25 1, p50 1, p75 3, p90 7, p99 21, mean 3.05, max 4128
+  sessions with >=2 distinct items 48.4%
+sessions per user: p25 1, p50 2, p75 4, p90 8, p99 27, mean 3.73, max 22542
+  users with 1 session 44.3%
+sessions within one category: 61.3% (of sessions with >=2 distinct items)
+price per item (first seen): p25 16.2, p50 59.98, p75 169.13, p90 407.66, p99 1492.7, mean 159.43, max 2574.07
+events per day: median 1,741,710, max 6,502,957 on 16/11, min 1,445,360 on 1/11
+  1:1.45M 2:1.56M 3:1.57M 4:1.79M 5:1.72M 6:1.69M 7:1.80M 8:1.90M 9:1.88M 10:1.94M 11:2.01M 12:1.99M 13:2.02M 14:3.07M 15:6.22M 16:6.50M 17:6.40M 18:2.02M 19:1.73M 20:1.70M 21:1.68M 22:1.57M 23:1.56M 24:1.59M 25:1.59M 26:1.65M 27:1.65M 28:1.66M 29:1.85M 30:1.75M
