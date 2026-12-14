@@ -159,6 +159,7 @@ def main():
         "all signals, 45k": (45000, True, ALL, None),
         "all signals, 45k, bigger trees": (45000, True, ALL, big),
         f"all signals, {n_all // 1000}k": (n_all, True, ALL, None),
+        f"all signals, {n_all // 1000}k, 1500 trees": (n_all, True, ALL, dict(n_estimators=1500, patience=50)),
     }
     if a.configs:
         keep = {"base, 15k"} | {c.strip() for c in a.configs.split(";")}
@@ -188,6 +189,10 @@ def main():
         d = paired_bootstrap(hits[name], hits["base, 15k"], Ct)
         res[name]["vs base"] = d
         log(f"{name} - base: {d[0]:+.4f} [{d[1]:+.4f}, {d[2]:+.4f}], p={d[3]:.3f}")
+    names = [n for n in configs if n.startswith("all signals") and "15k" not in n]
+    for x, y in zip(names[1:], names[:-1]):
+        d = paired_bootstrap(hits[x], hits[y], Ct)
+        log(f"{x} - {y}: {d[0]:+.4f} [{d[1]:+.4f}, {d[2]:+.4f}], p={d[3]:.3f}")
     if "all but intent, 15k" in hits:
         d = paired_bootstrap(hits["all signals, 15k"], hits["all but intent, 15k"], Ct)
         log(f"intent features (all - all but intent, 15k): {d[0]:+.4f} [{d[1]:+.4f}, {d[2]:+.4f}], p={d[3]:.3f}")
