@@ -1,0 +1,39 @@
+[  0.0 min] loaded 3,391,566 events; fit(val) 1,965,540, val 841,056, fit(test) 2,806,596, test 584,970
+[  0.0 min] ######## STAGE 1 – validation 2019-11-17 → 2019-11-24
+[  0.0 min]   fitted repeat in 2s
+[  0.1 min]   fitted typed in 2s
+[  0.2 min]   fitted intent in 10s
+[  3.1 min]   light: baseline ndcg all 0.1663 new 0.0862; chosen ('typed', 0.5) -> all 0.1701 new 0.0928
+[  5.9 min]   heavy: baseline ndcg all 0.2405 new 0.0716; chosen ('both', 0.5) -> all 0.2429 new 0.0797
+[  5.9 min] validation ndcg@10 (standard / new products only):
+group                    heavy            light
+member weight                                  
+both   0.25    0.2415 / 0.0770  0.1680 / 0.0896
+       0.50    0.2429 / 0.0797  0.1675 / 0.0893
+       1.00    0.2229 / 0.0797  0.1574 / 0.0887
+       2.00    0.1197 / 0.0776  0.1127 / 0.0871
+intent 0.25    0.2410 / 0.0739  0.1661 / 0.0856
+       0.50    0.2415 / 0.0748  0.1667 / 0.0874
+       1.00    0.2414 / 0.0737  0.1661 / 0.0856
+       2.00    0.2075 / 0.0705  0.1540 / 0.0871
+none   0.00    0.2405 / 0.0716  0.1663 / 0.0862
+typed  0.25    0.2411 / 0.0752  0.1680 / 0.0892
+       0.50    0.2419 / 0.0787  0.1701 / 0.0928
+       1.00    0.2422 / 0.0775  0.1673 / 0.0895
+       2.00    0.2085 / 0.0736  0.1552 / 0.0856
+[  5.9 min] ######## STAGE 2 – test 2019-11-24 → end (single run)
+[  6.0 min]   fitted repeat in 3s
+[  6.0 min]   fitted typed in 3s
+[  6.3 min]   fitted intent in 13s
+[  6.4 min] -- protocol 'all'
+[  6.6 min]   Router (time+type)                   n= 10101 hit@10 0.3102 [0.3016, 0.3196] ndcg@10 0.1807  unseen:0.1877 light:0.2601 heavy:0.3955
+[  6.6 min]   Router (time+type) + typed co-vis    n= 10101 hit@10 0.3114 [0.3028, 0.3205] ndcg@10 0.1817  unseen:0.1877 light:0.2627 heavy:0.3972
+[  6.6 min]   Typed co-vis only                    n= 10101 hit@10 0.0714 [0.0664, 0.0766] ndcg@10 0.0318  unseen:0.0000 light:0.1309 heavy:0.1026
+[  6.6 min]   + typed co-vis - baseline hit@10: +0.0012 [-0.0016, +0.0039] p=0.201
+[  6.6 min]   + typed co-vis - baseline ndcg@10: +0.0011 [+0.0002, +0.0019] p=0.005
+[  6.6 min] -- protocol 'new'
+[  6.7 min]   Router (time+type)                   n=  8429 hit@10 0.1705 [0.1627, 0.1791] ndcg@10 0.0828  unseen:0.1877 light:0.1692 heavy:0.1561
+[  6.7 min]   Router (time+type) + typed co-vis    n=  8429 hit@10 0.1771 [0.1693, 0.1856] ndcg@10 0.0868  unseen:0.1877 light:0.1730 heavy:0.1692
+[  6.7 min]   Typed co-vis only                    n=  8429 hit@10 0.0855 [0.0798, 0.0916] ndcg@10 0.0416  unseen:0.0000 light:0.1453 heavy:0.1426
+[  6.7 min]   + typed co-vis - baseline hit@10: +0.0066 [+0.0032, +0.0098] p=0.000
+[  6.7 min]   + typed co-vis - baseline ndcg@10: +0.0040 [+0.0025, +0.0055] p=0.000

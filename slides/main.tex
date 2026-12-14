@@ -206,7 +206,7 @@
 \begin{frame}{Đặc điểm của bộ dữ liệu (toàn bộ tháng 11)}
   \begin{columns}[T]
     \column{0.47\textwidth}
-      \scriptsize\renewcommand{\arraystretch}{1.12}
+      \scriptsize\renewcommand{\arraystretch}{1.08}
       \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.5\linewidth}>{\raggedright\arraybackslash}p{0.42\linewidth}@{}}
         \toprule
         Sự kiện & 67,5 triệu\\
@@ -335,7 +335,7 @@
 \section{Các phương pháp liên quan}
 
 \begin{frame}{Các phương pháp liên quan}
-  \scriptsize\renewcommand{\arraystretch}{1.22}
+  \scriptsize\renewcommand{\arraystretch}{1.08}
   \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.2\textwidth}>{\raggedright\arraybackslash}p{0.5\textwidth}>{\raggedright\arraybackslash}p{0.23\textwidth}@{}}
     \toprule
     \textbf{Phương pháp} & \textbf{Ý tưởng} & \textbf{Dùng trong hệ}\\
@@ -349,6 +349,7 @@
     LambdaRank, LightGBM & Cây tăng cường học hàm điểm $s(q,i)$; gradient theo cặp có trọng số $|\Delta\mathrm{NDCG}_{ij}|$ & Xếp lại ứng viên theo phiên\\
     Hệ lai (Burke, 2002), RRF & Chuyển đổi theo tình huống; kết hợp thứ hạng $\sum_m 1/(k+\mathrm{rank}_m)$ & Bộ định tuyến, kết hợp mô-đun\\
     FP-Growth (Han và cs., 2000) & Luật $A\Rightarrow B$ với support, confidence, lift; khai thác FP-tree, không sinh ứng viên & Mua kèm\\
+    Loại sự kiện, thời gian (OTTO, Buy It Again) & Co-visitation tách click\ra{}mua; xác suất mua lại theo loại, độ mới & Nhắc lại; co-vis tách loại\\
     \bottomrule
   \end{tabular}
 \end{frame}
@@ -454,30 +455,29 @@
   \end{itemize}
 \end{frame}
 
-\begin{frame}{Thành viên cũ: ALS + nội dung + xu hướng + nhắc lại}
+\begin{frame}{Thành viên cũ: kết hợp năm mô-đun}
   \centering
   \begin{tikzpicture}[font=\scriptsize, box/.style={draw=accent, rounded corners=3pt, fill=accent!6, align=center,
-      minimum height=7mm, text width=26mm}, arr/.style={-{Stealth[length=1.8mm]}, accent, thick}]
-    \node[box, text width=24mm, minimum height=28mm] (h) {Lịch sử\\xem / thêm giỏ / mua\\(kèm thời điểm)};
-    \node[box, right=8mm of h, yshift=11.5mm] (als) {ALS};
-    \node[box, right=8mm of h, yshift=3.8mm] (cb) {Content-based};
-    \node[box, right=8mm of h, yshift=-3.8mm] (tr) {Xu hướng 7 ngày};
-    \node[box, right=8mm of h, yshift=-11.5mm] (rp) {Nhắc lại: loại sự kiện + thời gian};
-    \node[box, right=8mm of cb, text width=33mm, minimum height=22mm, yshift=-3.8mm] (f) {Kết hợp thứ hạng\\$\sum_m w_m / (10 + \mathrm{rank}_m)$};
-    \node[box, right=8mm of f, text width=17mm, minimum height=22mm] (o) {Top-10};
-    \foreach \x in {als,cb,tr,rp} {\draw[arr] (h.east |- \x) -- (\x); \draw[arr] (\x) -- (f.west |- \x);}
+      minimum height=5.6mm, text width=37mm}, arr/.style={-{Stealth[length=1.8mm]}, accent, thick}]
+    \node[box, text width=20mm, minimum height=34mm] (h) {Lịch sử\\xem / thêm giỏ / mua\\(kèm thời điểm)};
+    \node[box, right=7mm of h, yshift=14mm] (als) {ALS};
+    \node[box, right=7mm of h, yshift=7mm] (cb) {Content-based};
+    \node[box, right=7mm of h] (tr) {Xu hướng 7 ngày};
+    \node[box, right=7mm of h, yshift=-7mm] (rp) {Nhắc lại (loại + thời gian)};
+    \node[box, right=7mm of h, yshift=-14mm, fill=teal!12, draw=teal] (tc) {Co-vis click\ra{}mua (SP mới)};
+    \node[box, right=7mm of tr, text width=27mm, minimum height=22mm] (f) {Kết hợp thứ hạng\\$\sum_m w_m / (10 + \mathrm{rank}_m)$};
+    \node[box, right=7mm of f, text width=12mm, minimum height=22mm] (o) {Top-10};
+    \foreach \x in {als,cb,tr,rp,tc} {\draw[arr] (h.east |- \x) -- (\x); \draw[arr] (\x) -- (f.west |- \x);}
     \draw[arr] (f) -- (o);
   \end{tikzpicture}
-  \vspace{0.3em}
+  \vspace{0.2em}
 
   \raggedright\footnotesize
-  \begin{itemize}\setlength{\itemsep}{0.2em}
-    \item ALS (implicit): rating = log(1 + min(tổng view, 3) + cart/purchase), view 1 · cart 3 · purchase 5, giảm dần
-          theo thời gian (bán rã 7 ngày); 128 chiều, điều chuẩn 0,2, $\alpha = 20$.
-    \item Nhắc lại: xếp sản phẩm đã tương tác theo xác suất quay lại cart/purchase trong 7 ngày, học từ dữ liệu huấn luyện theo (loại sự kiện, độ mới).
-          Trên mẫu 5\%: sau view 0,1\%, sau cart 1,4\%, sau purchase 2,6\%.
-    \item Rank fusion: mỗi mô-đun đóng góp 50 sản phẩm đầu; hạng 5, 5, 12 cho $1/15 + 1/15 + 1/22 \approx 0{,}179$. Chọn trên tuần xác thực:
-          1–4 sự kiện dùng ALS + trending + nhắc lại (trọng số 2), $\ge$5 sự kiện thêm content, nhắc lại trọng số 3.
+  \begin{itemize}\setlength{\itemsep}{0.1em}
+    \item ALS (implicit): view 1 · cart 3 · purchase 5, bán rã 7 ngày; 128 chiều, điều chuẩn 0,2, $\alpha = 20$.
+    \item Nhắc lại: xếp sản phẩm đã tương tác theo xác suất quay lại cart/purchase trong 7 ngày, theo (loại sự kiện, độ mới); sau view 0,1\%, cart 1,4\%, purchase 2,6\%.
+    \item Co-vis click\ra{}mua (kiểu OTTO): A và B cùng người dùng, B được thêm giỏ / mua trong 24 giờ; truy vấn 31 ngày gần nhất, trọng số loại × độ mới; bỏ sản phẩm đã tương tác.
+    \item Trọng số chọn trên tuần xác thực: nhắc lại 2 / 3, co-vis 1 / 2 (1–4 / $\ge$5 sự kiện).
   \end{itemize}
 \end{frame}
 
@@ -512,12 +512,12 @@
         \item Thêm mô-đun nhắc lại (dùng loại sự kiện và thời điểm) nâng HitRate@10 từ 0,263 lên 0,318 trên 203.462 người dùng kiểm tra.
         \item Nhóm $\ge$5 sự kiện: 0,309 $\to$ 0,401. Nhóm 1–4 sự kiện: 0,242 $\to$ 0,268.
         \item Nhóm chưa có lịch sử giữ ở 0,192 vì chưa có tín hiệu trước tuần kiểm tra.
-        \item Chỉ tính sản phẩm chưa từng tương tác thì không đổi (xem slide kiểm tra độ vững).
+        \item Thêm co-visitation click\ra{}mua: 0,318 $\to$ 0,324 ($p<0{,}001$); $\ge$5 sự kiện 0,410, 1–4 sự kiện 0,275.
       \end{itemize}
     \column{0.48\textwidth}
       \begin{tikzpicture}
         \begin{axis}[
-            xbar=1pt, scale only axis, width=0.6\linewidth, height=4.6cm, bar width=4pt,
+            xbar=1pt, scale only axis, width=0.52\linewidth, height=4.6cm, bar width=3.4pt,
             xmin=0, xmax=0.46, xlabel={HitRate@10 (test)}, xlabel style={font=\scriptsize},
             symbolic y coords={all,heavy,light,unseen}, ytick={all,heavy,light,unseen},
             yticklabels={Tất cả,{\gex{}5 sự kiện},{1–4 sự kiện},Chưa lịch sử}, y tick label style={font=\scriptsize}, x tick label style={font=\tiny},
@@ -529,7 +529,8 @@
           \addplot[fill=accent!70, draw=none] coordinates {(0.262,all) (0.313,heavy) (0.215,light) (0.192,unseen)};
           \addplot[fill=accent!60, draw=none] coordinates {(0.263,all) (0.309,heavy) (0.242,light) (0.192,unseen)};
           \addplot[fill=accent!60!black, draw=none] coordinates {(0.318,all) (0.401,heavy) (0.268,light) (0.192,unseen)};
-          \legend{Phổ biến, ALS, Định tuyến cũ, Định tuyến mới, Thêm nhắc lại}
+          \addplot[fill=teal!70, draw=none] coordinates {(0.324,all) (0.410,heavy) (0.275,light) (0.192,unseen)};
+          \legend{Phổ biến, ALS, Định tuyến cũ, Định tuyến mới, Thêm nhắc lại, + co-vis tách loại}
         \end{axis}
       \end{tikzpicture}
   \end{columns}
@@ -539,15 +540,15 @@
   \centering
   {\small Tháng 11 có 67,5 triệu sự kiện; huấn luyện trên 55,75 triệu sự kiện trước 24/11, kiểm tra trên tuần 24–30/11\par}
   \vspace{0.8em}
-  \num{0,318}{Bộ định tuyến + nhắc lại · HitRate@10\\{\scriptsize CI [0,316; 0,320]}}\hfill
-  \num{+0,130}{so với phổ biến theo danh mục (0,188)}\hfill
+  \num{0,324}{Định tuyến + nhắc lại + co-vis · HitRate@10\\{\scriptsize CI [0,322; 0,326]}}\hfill
+  \num{+0,136}{so với phổ biến theo danh mục (0,188)}\hfill
   \num{+0,054}{so với định tuyến không có nhắc lại (0,263)\\{\scriptsize $p<0{,}001$}}\hfill
   \num{203.462}{người dùng kiểm tra\\{\scriptsize có cart / purchase}}
   \vspace{1.2em}
   \begin{itemize}
     \item Nhóm $\ge$5 sự kiện hưởng lợi nhiều nhất: 0,401 so với 0,190 của đối chứng.
     \item Nhóm chưa có lịch sử (33\%): bộ định tuyến dùng xu hướng 7 ngày, đạt 0,192.
-    \item Phần tăng đến từ việc dùng loại sự kiện và thời điểm để dự đoán sản phẩm người dùng sẽ quay lại; ALS đơn lẻ đạt 0,254.
+    \item Phần tăng đến từ loại sự kiện và thời điểm: nhắc lại (+0,054) dự đoán sản phẩm sẽ quay lại, co-vis click\ra{}mua (+0,006) tìm sản phẩm mới; ALS đơn lẻ đạt 0,254.
   \end{itemize}
 \end{frame}
 
@@ -568,14 +569,15 @@
         \toprule
         HitRate@10 & Chung & \shortstack{Chưa\\tương tác}\\
         \midrule
-        \textbf{Định tuyến mới} & 0,263 & \textbf{0,175}\\
+        \textbf{+ nhắc lại + co-vis} & \textbf{0,324} & \textbf{0,189}\\
+        Định tuyến mới & 0,263 & 0,175\\
         Định tuyến cũ & 0,262 & 0,157\\
         Xu hướng 7 ngày & 0,173 & 0,153\\
         \bottomrule
       \end{tabular}
       \vspace{0.8em}
 
-      {\small Trên 168.370 người dùng, bản mới hơn bản cũ 0,018 và xu hướng 0,022 ($p<0{,}001$). Với mọi sản phẩm, HitRate chỉ tăng 0,001 còn NDCG giảm từ 0,143 xuống 0,139. Mô-đun nhắc lại chỉ xếp lại sản phẩm đã tương tác, nên không đổi cột \emph{chưa tương tác}.\par}
+      {\small Trên 168.370 người dùng, bản mới hơn bản cũ 0,018 và xu hướng 0,022 ($p<0{,}001$). Với mọi sản phẩm, HitRate chỉ tăng 0,001 còn NDCG giảm từ 0,143 xuống 0,139. Nhắc lại không đổi cột \emph{chưa tương tác}; co-vis click\ra{}mua nâng nó thêm $+0{,}013$ ($p<0{,}001$).\par}
       \vspace{0.4em}
       {\small\color{accent}$\Rightarrow$ Bản minh hoạ dùng bộ định tuyến đã chọn lại.\par}
   \end{columns}
@@ -702,7 +704,7 @@
 
 \begin{frame}{Kết luận}
   \centering
-  \num{0,318}{Người dùng có lịch sử\\{\scriptsize so với ALS 0,254}}\hfill
+  \num{0,324}{Người dùng có lịch sử\\{\scriptsize so với ALS 0,254}}\hfill
   \num{0,345}{Theo phiên (0,356 khi thêm ALS)\\{\scriptsize so với co-visitation 0,262}}\hfill
   \num{0,312}{Mua kèm\\{\scriptsize so với phổ biến cùng danh mục 0,248}}\hfill
   \num{0,379}{Chưa có lịch sử, sản phẩm mới\\{\scriptsize so với xu hướng 0,185 (672 người)}}
@@ -712,7 +714,7 @@
   \begin{itemize}\setlength{\itemsep}{0.3em}
     \item Bộ định tuyến chọn mô-đun theo lượng lịch sử; mọi lựa chọn chốt trên tuần xác thực, tuần kiểm tra chạy một lần.
     \item Loại sự kiện và thời điểm là tín hiệu mạnh cho người có lịch sử (mô-đun nhắc lại $+0{,}054$, $p<0{,}001$), nhưng gần như không thêm gì trong phiên ($+0{,}002$).
-    \item Với sản phẩm chưa từng tương tác, định tuyến mới chỉ tăng $0{,}018$; nhắc lại không đổi phần này.
+    \item Sản phẩm chưa từng tương tác: co-visitation click\ra{}mua kiểu OTTO nâng 0,175 $\to$ 0,189 ($+0{,}013$); trong phiên, đặc trưng tách loại chỉ $+0{,}0008$ ($p=0{,}08$).
     \item Toàn bộ tháng 11 (67,5 triệu sự kiện) chạy được trên máy 14\,GB RAM.
   \end{itemize}
 \end{frame}
@@ -722,7 +724,7 @@
   \begin{itemize}\setlength{\itemsep}{0.05em}
     \item Đánh giá ngoại tuyến trên một tuần, chưa có A/B test; nhánh phiên và giỏ hàng chỉ dùng mẫu 5\%. Sản phẩm chưa tương tác bị coi là không phù hợp, nên điểm có thể thấp hơn thực tế.
     \item Thiên lệch về độ phổ biến: $\sim$90\% gợi ý thuộc 1\% sản phẩm phổ biến nhất; độ phủ danh mục $\approx$ 2,6\%.
-    \item Lợi thế của nhóm có lịch sử phần lớn đến từ gợi ý lại; với sản phẩm chưa từng tương tác chỉ còn +0,022 so với trending.
+    \item Lợi thế của nhóm có lịch sử phần lớn đến từ gợi ý lại; với sản phẩm chưa từng tương tác chỉ hơn trending +0,036 (HitRate 0,189).
     \item \texttt{RecentIntent} chỉ thử trên mẫu 5\%, không đưa vào bản cả tháng.
     \item Nhóm chưa có lịch sử: kết quả với sản phẩm chưa từng tương tác chỉ dựa trên 672 người dùng.
     \item Không có cờ đăng nhập: “khách” được suy ra từ phiên truy cập đầu; demo đăng ký không được đánh giá riêng.
@@ -734,7 +736,8 @@
 \begin{frame}{Hướng phát triển}
   \begin{itemize}\setlength{\itemsep}{0.6em}
     \item Xếp hạng lại để tăng đa dạng (MMR), giảm thiên lệch độ phổ biến; báo cáo đánh đổi giữa độ chính xác và độ phủ.
-    \item Đưa bản LightGBM có ALS vào demo; tăng độ phủ ứng viên của nhánh phiên (hiện 54,7\%).
+    \item Đưa co-vis tách loại và bản LightGBM có ALS vào demo; tăng độ phủ ứng viên của nhánh phiên (hiện 54,7\%).
+    \item Thử mô hình chuỗi có khoảng thời gian (TiSASRec, Transformers4Rec) khi có GPU.
     \item Đưa nhóm chưa có lịch sử vào cùng phép đánh giá bộ định tuyến.
     \item Tinh chỉnh ALS và trọng số kết hợp cho sản phẩm chưa từng tương tác.
     \item Chạy nhánh phiên và mua kèm trên toàn bộ tháng 11.

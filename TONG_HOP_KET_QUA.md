@@ -27,6 +27,7 @@ Dữ liệu **không có cờ đăng nhập**: "khách" được suy ra từ `us
 | Kết hợp thứ hạng (`RankFusion`) | ghép các mô-đun | điểm = Σ w_m / (10 + hạng_m), mỗi mô-đun đóng góp 50 sản phẩm đầu | c = 10, độ sâu 50, trọng số chọn trên validation | `router.py` |
 | Bộ định tuyến (`HybridRouter`) | chọn mô-đun theo nhóm | nhóm theo số sự kiện trước tuần test: chưa có (0) / ít (1–4) / nhiều (≥5); mỗi nhóm một mô-đun chọn bằng ndcg@10 trên validation | ngưỡng nhiều lịch sử = 5 | `router.py`, `run_router*.py` |
 | **Nhắc lại** (`RepeatModel`) | thành viên có lịch sử | xếp sản phẩm người dùng đã chạm (31 ngày gần nhất) theo P(cart/purchase lại trong 7 ngày \| loại sự kiện mạnh nhất, nhóm độ mới); bảng xác suất học trong tập huấn luyện (cặp tính đến T−7 ngày, nhãn 7 ngày cuối), làm mượt về tỉ lệ nền; đưa vào RankFusion như một thành viên | 5 nhóm độ mới [0,1) [1,3) [3,7) [7,14) [14,31) ngày; tiên nghiệm 100; 30 sản phẩm / người dùng; trọng số 2 (ít LS), 3 (nhiều LS) | `timetype.py`, `run_timetype.py` |
+| **Co-visitation tách loại sự kiện** (`TypedCoVisit`, kiểu OTTO) | thành viên có lịch sử (sản phẩm mới) | cặp click→mua: A (sự kiện bất kỳ) và B (cart/purchase) của cùng người dùng trong 24 giờ, ≤ 20 bước, nhân hệ số độ mới 1→4; truy vấn = sản phẩm 31 ngày gần nhất, trọng số loại × 0,5^(tuổi/3 ngày); bỏ sản phẩm đã tương tác; một thành viên nữa của RankFusion | 40 láng giềng / sản phẩm, chuẩn hoá tổng 1; 40 sản phẩm truy vấn; trọng số 1 (ít LS), 2 (nhiều LS); ma trận mua→mua (14 ngày) không dùng vì kém hơn trên validation | `typed_covis.py`, `run_typed_covis.py` |
 | `RecentIntent` (chỉ thử trên mẫu 5%) | thành viên có lịch sử | co-visitation từ các sự kiện gần nhất, trọng số = trọng số loại sự kiện × 0,5^(tuổi/3 ngày) | 14 ngày, 8 sự kiện cuối | `timetype.py` |
 | Co-visitation | khách (theo phiên) | đếm cặp sản phẩm cách nhau ≤ 3 bước trong phiên, phiên gần đây nặng hơn; truy vấn từ sản phẩm gần nhất | cửa sổ 3, giảm 0,7 / bước, 3 sản phẩm cuối, 50 láng giềng, có trọng số thời gian | `item2vec.py` |
 | Item2Vec | khách (theo phiên) | Word2Vec trên chuỗi sản phẩm của phiên, thêm token danh mục và thương hiệu | 64 chiều; truy vấn 5 sản phẩm cuối; hybrid dành 2 chỗ cho Item2Vec | `item2vec.py` |
@@ -115,7 +116,24 @@ sau purchase 2,64%; sự kiện cách < 1 ngày 1,29% so với 0,06% khi cách 1
 
 NDCG@10 (chuẩn): 0,1389 → 0,1846 (+0,0457). Chỉ riêng `RepeatModel`: hit@10 0,2166 (nhiều lịch sử 0,360, ít lịch sử 0,133).
 
-### 2.2 Mẫu 5% (đối chiếu)
+### 2.2 Co-visitation tách loại sự kiện, cả tháng 11 (`results/typed_covis_full.{txt,json}`)
+
+Thêm `TypedCoVisit` vào router + nhắc lại. Quy tắc chọn (đặt trước): ndcg@10 "chỉ sản phẩm mới" cao nhất trên validation, với ndcg@10 chuẩn không giảm quá 0,002. Chọn: trọng số 1 (ít lịch sử), 2 (nhiều lịch sử).
+
+| hit@10 (test) | Router + nhắc lại | + co-vis tách loại | Chênh lệch |
+|---|---|---|---|
+| Chỉ sản phẩm mới (n = 168.370) | 0,1754 | **0,1887** [0,1868; 0,1904] | **+0,0133** [+0,0124; +0,0143], p < 0,001 |
+| — nhiều lịch sử | 0,1615 | 0,1859 | |
+| — ít lịch sử | 0,1764 | 0,1892 | |
+| Chuẩn (n = 203.462) | 0,3176 | **0,3236** [0,3216; 0,3256] | **+0,0060** [+0,0052; +0,0068], p < 0,001 |
+| — nhiều lịch sử | 0,4010 | 0,4104 | |
+| — ít lịch sử | 0,2676 | 0,2745 | |
+
+NDCG@10: chuẩn 0,1846 → 0,1872 (+0,0025); sản phẩm mới 0,0846 → 0,0926 (+0,0080). Chỉ riêng `TypedCoVisit`: chuẩn 0,0903, sản phẩm mới 0,1091 (nhiều lịch sử 0,1830).
+Mẫu 5% (`results/typed_covis.*`, chọn trong click→mua / RecentIntent / cả hai): sản phẩm mới +0,0066 (p < 0,001), chuẩn +0,0012 (p = 0,20).
+Với sản phẩm chưa từng tương tác, router giờ hơn thịnh hành +0,036 (trước đó +0,0225).
+
+### 2.3 Mẫu 5% (đối chiếu)
 
 | Cấu hình | Chuẩn: router cũ → mới | Chỉ sản phẩm mới |
 |---|---|---|
@@ -178,6 +196,7 @@ NDCG@10 (chuẩn): 0,1389 → 0,1846 (+0,0457). Chỉ riêng `RepeatModel`: hit@
 - Đặc trưng quan trọng nhất (81k): `steps_back` 0,183, `cv_score_rel` 0,147, `cv_rank` 0,112, `als_i` 0,065, `revisit` 0,064.
 - Nhánh phiên đã bão hoà ở khoảng 0,356; trần là candidate recall 0,547 (46% truy vấn không có sản phẩm đúng trong tập ứng viên).
 - Demo vẫn dùng bản 14 đặc trưng (`SessionLTR`); bản gộp tín hiệu chỉ có trong thí nghiệm offline.
+- **Đặc trưng tách loại sự kiện** (`src/ltr_typed.py`, `results/ltr_typed.*`): thêm co-visitation click→mua, mua→mua (từ 5 sản phẩm cuối của phiên) và độ tương đồng Item2Vec có token loại sự kiện (`e:cart`, `e:purchase`) vào bản 35 đặc trưng, 81k phiên: 0,3569 → 0,3577, +0,0008 [−0,0003; +0,0019], p = 0,08, không có ý nghĩa. Gain: `tc_c2b` 0,018, `i2v_ev` 0,018, `tc_b2b` 0,000.
 - Theo loại phiên (`results/visitor_type.txt`): 16,3% phiên là lần đầu ghé. LightGBM đạt 0,353 trên phiên lần đầu và 0,343 trên phiên quay lại; LightGBM − co-visitation +0,076 và +0,084.
 
 ## 4. Người dùng chưa có lịch sử nhưng có xem sản phẩm – mẫu 5% (`results/unseen.txt`)
@@ -214,7 +233,7 @@ Leave-one-out trên 1.833 giỏ của tuần test (4.242 truy vấn), `results/e
 - Đánh giá offline trên một tuần, chưa có A/B test; sản phẩm chưa tương tác bị coi là không phù hợp nên điểm có thể thấp hơn thực tế.
 - Phần khách, mua kèm và chưa-có-lịch-sử chỉ chạy trên mẫu 5%; không trình bày như kết quả cả tháng.
 - Thiên lệch độ phổ biến: khoảng 90% gợi ý thuộc 1% sản phẩm phổ biến nhất; độ phủ danh mục khoảng 2,6%.
-- Phần lớn lợi thế của nhóm có lịch sử đến từ gợi ý lại sản phẩm đã biết; với sản phẩm chưa từng tương tác, router chỉ hơn thịnh hành +0,0225, và mô-đun nhắc lại không cải thiện phần này.
+- Phần lớn lợi thế của nhóm có lịch sử đến từ gợi ý lại sản phẩm đã biết; với sản phẩm chưa từng tương tác, router chỉ hơn thịnh hành +0,0225 và mô-đun nhắc lại không cải thiện phần này; thêm co-visitation tách loại sự kiện nâng lên +0,036 (hit@10 0,189).
 - Nhóm chưa có lịch sử: phần "sản phẩm mới" dựa trên 672 người dùng.
 - Không có tên / ảnh sản phẩm; demo hiển thị thương hiệu và danh mục.
 - Nhánh phiên bão hoà ở hit@10 ≈ 0,356: thêm đặc trưng, ứng viên, dữ liệu hay mô hình lớn hơn đều tăng ≤ 0,0013 ở bước cuối; demo chưa dùng bản gộp tín hiệu.
@@ -225,7 +244,10 @@ Leave-one-out trên 1.833 giỏ của tuần test (4.242 truy vấn), `results/e
 PYTHONPATH=src OPENBLAS_NUM_THREADS=1 python src/run_full.py --nov data/nov_full.parquet --out results/full_users      # §1
 PYTHONPATH=src OPENBLAS_NUM_THREADS=1 python src/run_timetype.py --nov data/nov_full.parquet \
     --routing results/full_users.json --no-intent --stage 1 --out results/timetype_full                               # §2.1 (rồi --stage 2)
-PYTHONPATH=src OPENBLAS_NUM_THREADS=1 python src/run_timetype.py                                                      # §2.2, mẫu 5%
+PYTHONPATH=src OPENBLAS_NUM_THREADS=1 python src/run_typed_covis.py --nov data/nov_full.parquet \
+    --routing results/full_users.json --members typed --w-repeat 2,3 --out results/typed_covis_full                   # §2.2 (~50 phút)
+PYTHONPATH=src OPENBLAS_NUM_THREADS=1 python src/run_typed_covis.py                                                   # §2.2, mẫu 5%
+PYTHONPATH=src OPENBLAS_NUM_THREADS=1 python src/run_timetype.py                                                      # §2.3, mẫu 5%
 PYTHONPATH=src OPENBLAS_NUM_THREADS=1 python src/run_visitor_type.py ; python src/run_unseen.py                       # §3, §4
 PYTHONPATH=src python src/experiments.py                                   # §5 (và cấu hình co-visitation cho §3)
 PYTHONPATH=src python src/ltr_ev_time.py data/nov_u5.parquet               # §3, loại sự kiện + thời điểm cho LightGBM
@@ -234,6 +256,7 @@ PYTHONPATH=src OPENBLAS_NUM_THREADS=1 python src/ltr_als.py data/nov_u5.parquet 
 PYTHONPATH=src OPENBLAS_NUM_THREADS=1 python src/ltr_plus.py data/nov_u5.parquet  # §3, gộp tín hiệu, 15k/45k
 PYTHONPATH=src OPENBLAS_NUM_THREADS=1 python src/ltr_plus.py data/nov_u5.parquet --pos-only --train-sessions 100000 \
     --configs "all signals, 81k;all signals, 81k, 1500 trees" --out results/ltr_plus_trees.json            # §3, 81k (~9 GB RAM)
+PYTHONPATH=src OPENBLAS_NUM_THREADS=1 python src/ltr_typed.py data/nov_u5.parquet  # §3, đặc trưng tách loại (dùng cache của ltr_plus)
 ```
 
 Kiểm tra môi trường: chạy lại `run_full.py` trên mẫu 5% bằng Python 3.14 cho đúng 22/22 dòng số của lần chạy trước (`results/check_u5b.txt` so với `check_u5c.txt`).

@@ -1,0 +1,12 @@
+cached tables: val 12,875,976 rows, test 5,455,353 rows
+typed features for 394,535 queries in 53s; non-zero share: tc_c2b 0.246, tc_b2b 0.008, i2v_ev 0.961
+typed features for 89,460 queries in 37s; non-zero share: tc_c2b 0.236, tc_b2b 0.006, i2v_ev 0.963
+ranker: 10,305,103 train rows, best iteration 484, inner-val ndcg@10 0.3955
+all signals (35)                       hit@10 0.3569 [0.3517, 0.3619]  mrr@10 0.1726  (224s)
+ranker: 10,305,103 train rows, best iteration 497, inner-val ndcg@10 0.3957
+all signals + typed (38)               hit@10 0.3577 [0.3525, 0.3629]  mrr@10 0.1726  (216s)
+gain share of the new features: tc_c2b 0.018 (rank 15), tc_b2b 0.000 (rank 36), i2v_ev 0.018 (rank 14)
+ranker: 10,305,103 train rows, best iteration 497, inner-val ndcg@10 0.3961
+all signals + typed co-vis only (37)   hit@10 0.3570 [0.3519, 0.3622]  mrr@10 0.1722  (226s)
+all signals + typed (38) - all signals (35): +0.0008 [-0.0003, +0.0019], p=0.080
+all signals + typed co-vis only (37) - all signals (35): +0.0001 [-0.0009, +0.0012], p=0.414

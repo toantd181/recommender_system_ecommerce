@@ -1,0 +1,29 @@
+[  0.1 min] loaded 67,501,979 events; fit(val) 39,094,804, val 16,652,811, fit(test) 55,747,615, test 11,754,364
+[  0.1 min] ######## STAGE 1 – validation 2019-11-17 → 2019-11-24, members ('typed',)
+[  0.9 min]   fitted repeat in 45s
+[  1.4 min]   fitted typed in 31s
+[ 20.5 min]   light: baseline ndcg all 0.1701 new 0.0875; chosen ('typed', 1) -> all 0.1757 new 0.0982
+[ 38.3 min]   heavy: baseline ndcg all 0.2452 new 0.0723; chosen ('typed', 2) -> all 0.2472 new 0.0883
+[ 38.3 min] validation ndcg@10 (standard / new products only):
+group                    heavy            light
+member weight                                  
+none   0.00    0.2452 / 0.0723  0.1701 / 0.0875
+typed  0.25    0.2458 / 0.0775  0.1731 / 0.0929
+       0.50    0.2464 / 0.0817  0.1746 / 0.0963
+       1.00    0.2477 / 0.0860  0.1757 / 0.0982
+       2.00    0.2472 / 0.0883  0.1636 / 0.0975
+[ 38.3 min] ######## STAGE 2 – test 2019-11-24 → end (single run)
+[ 39.4 min]   fitted repeat in 70s
+[ 40.2 min]   fitted typed in 43s
+[ 44.1 min] -- protocol 'all'
+[ 46.5 min]   Router (time+type)                   n=203462 hit@10 0.3176 [0.3156, 0.3195] ndcg@10 0.1846  unseen:0.1919 light:0.2676 heavy:0.4010
+[ 46.6 min]   Router (time+type) + typed co-vis    n=203462 hit@10 0.3236 [0.3216, 0.3256] ndcg@10 0.1872  unseen:0.1919 light:0.2745 heavy:0.4104
+[ 46.6 min]   Typed co-vis only                    n=203462 hit@10 0.0903 [0.0891, 0.0915] ndcg@10 0.0407  unseen:0.0000 light:0.1526 heavy:0.1303
+[ 46.7 min]   + typed co-vis - baseline hit@10: +0.0060 [+0.0052, +0.0068] p=0.000
+[ 46.7 min]   + typed co-vis - baseline ndcg@10: +0.0025 [+0.0022, +0.0028] p=0.000
+[ 46.7 min] -- protocol 'new'
+[ 49.5 min]   Router (time+type)                   n=168370 hit@10 0.1754 [0.1735, 0.1770] ndcg@10 0.0846  unseen:0.1919 light:0.1764 heavy:0.1615
+[ 49.5 min]   Router (time+type) + typed co-vis    n=168370 hit@10 0.1887 [0.1868, 0.1904] ndcg@10 0.0926  unseen:0.1919 light:0.1892 heavy:0.1859
+[ 49.5 min]   Typed co-vis only                    n=168370 hit@10 0.1091 [0.1077, 0.1106] ndcg@10 0.0538  unseen:0.0000 light:0.1695 heavy:0.1830
+[ 49.6 min]   + typed co-vis - baseline hit@10: +0.0133 [+0.0124, +0.0143] p=0.000
+[ 49.6 min]   + typed co-vis - baseline ndcg@10: +0.0080 [+0.0075, +0.0085] p=0.000
