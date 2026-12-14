@@ -42,7 +42,8 @@
 \setbeamertemplate{itemize items}{\textcolor{accent}{\raisebox{0.15ex}{\scriptsize$\bullet$}}}
 \setbeamertemplate{itemize subitem}{\textcolor{muted}{\raisebox{0.15ex}{\tiny$\blacktriangleright$}}}
 \setbeamertemplate{footline}{%
-  \hfill\usebeamerfont{footline}\scriptsize\textcolor{muted}{\insertframenumber\,/\,\inserttotalframenumber}\hspace{1.2em}\vspace{0.8em}}
+  \hspace{1.2em}\usebeamerfont{footline}\scriptsize\textcolor{muted}{\insertsectionhead}%
+  \hfill\textcolor{muted}{\insertframenumber\,/\,\inserttotalframenumber}\hspace{1.2em}\vspace{0.8em}}
 \setbeamertemplate{frametitle}{\vspace{0.6em}\insertframetitle\par\vspace{-0.2em}%
   {\color{accent}\rule{2.2em}{2pt}}}
 
@@ -65,7 +66,6 @@
 
 \begin{document}
 
-% ================================================================ 1
 \begin{frame}[plain]
   \vspace{2.5em}
   {\usebeamerfont{title}\color{accent}\inserttitle\par}
@@ -74,8 +74,29 @@
   \insertauthor\par
 \end{frame}
 
-% ================================================================ 2
-\begin{frame}{Bài toán}
+\begin{frame}{Nội dung}
+  \begin{columns}[T]
+    \column{0.46\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.7em}
+        \item[\badge{1}] Giới thiệu bài toán
+        \item[\badge{2}] Vấn đề cần giải quyết
+        \item[\badge{3}] Bộ dữ liệu
+        \item[\badge{4}] Đặc điểm của bộ dữ liệu
+        \item[\badge{5}] Xử lý dữ liệu
+      \end{itemize}
+    \column{0.46\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.7em}
+        \item[\badge{6}] Các phương pháp liên quan
+        \item[\badge{7}] Thuật toán đề xuất
+        \item[\badge{8}] Kết quả
+        \item[\badge{9}] Kết luận và nhược điểm
+      \end{itemize}
+  \end{columns}
+\end{frame}
+
+\section{Giới thiệu bài toán}
+
+\begin{frame}{Giới thiệu bài toán}
   Một sàn thương mại điện tử cần gợi ý sản phẩm cho mọi người truy cập, nhưng lượng thông tin về mỗi người rất khác nhau.
   \vspace{0.8em}
   \begin{columns}[T]
@@ -94,43 +115,42 @@
   \end{columns}
   \vspace{1.2em}
   \begin{itemize}
-    \item Không mô hình đơn lẻ nào phù hợp với cả bốn tình huống $\Rightarrow$ \hl{hệ gợi ý lai}: bộ định tuyến chọn mô-đun theo nhóm người dùng.
-    \item Đánh giá riêng từng tình huống trên tuần kiểm tra, kèm khoảng tin cậy và phương pháp đối chứng phù hợp.
+    \item \textbf{Đầu vào:} nhật ký xem / thêm giỏ / mua, có thời điểm và mã phiên. \textbf{Đầu ra:} Top-10 sản phẩm tại thời điểm $t$ cho một ngữ cảnh (người dùng, phiên đang diễn ra hoặc giỏ hàng).
+    \item Danh sách tốt nếu chứa sản phẩm được thêm giỏ hoặc mua sau $t$ (với phiên: sản phẩm xem tiếp). Chỉ có \hl{phản hồi ngầm}, không có điểm đánh giá.
   \end{itemize}
 \end{frame}
 
-% ================================================================ 3
-% (commented out) \begin{frame}{Dữ liệu: REES46 eCommerce (tháng 11/2019)}
-%   \begin{columns}[T]
-%     \column{0.52\textwidth}
-%       \begin{itemize}
-%         \item Event log \texttt{view} / \texttt{cart} / \texttt{purchase} của một sàn đa ngành;
-%               toàn bộ tháng 11: 67,5 triệu events (9 GB).
-%         \item Sample 5\% users theo hash \texttt{user\_id}: giữ trọn history và basket của
-%               user được chọn.
-%         \item Không có login flag: guest = trường suy ra \texttt{visitor\_type},
-%               session first visit của \texttt{user\_id}.
-%         \item Sample theo dòng làm vỡ basket: 1.081 baskets $\ge$2 items, so với 3.312.
-%       \end{itemize}
-%     \column{0.45\textwidth}
-%       \renewcommand{\arraystretch}{1.15}
-%       \begin{tabular}{@{}lr@{}}
-%         \toprule
-%         \multicolumn{2}{@{}l}{\textbf{Sample 5\% users}}\\
-%         \midrule
-%         Events & 3,39 triệu\\
-%         Users & 185.289\\
-%         Products & 118.369\\
-%         Sessions & 689.431\\
-%         view / cart / purchase & 94,2 / 4,5 / 1,3 \%\\
-%         Sparsity user × item & 99,992 \%\\
-%         Top 1\% products & 43 \% events\\
-%         \bottomrule
-%       \end{tabular}
-%   \end{columns}
-% \end{frame}
+\section{Vấn đề cần giải quyết}
 
-% ================================================================ 3a
+\begin{frame}{Vấn đề cần giải quyết}
+  \begin{columns}[T]
+    \column{0.6\textwidth}
+      \footnotesize
+      \begin{enumerate}\setlength{\itemsep}{0.1em}
+        \item \textbf{Thông tin rất khác nhau:} 20,6\% người dùng chỉ có 1 sự kiện; 33\% người mua ở tuần kiểm tra chưa có lịch sử.
+        \item \textbf{Chỉ có phản hồi ngầm:} 94,2\% sự kiện là lượt xem, mua chỉ 1,4\%.
+        \item \textbf{Thưa, lệch phổ biến:} mật độ $4{,}9\cdot10^{-5}$; 1\% sản phẩm chiếm 49,7\% sự kiện.
+        \item \textbf{Gợi ý lại hay khám phá:} 80\% sản phẩm được thêm giỏ / mua là sản phẩm người dùng chưa từng thấy.
+        \item \textbf{Không có cờ đăng nhập:} nhóm người dùng phải suy ra từ lịch sử.
+        \item \textbf{Quy mô:} 67,5 triệu sự kiện, máy 14\,GB RAM.
+        \item \textbf{Đánh giá trung thực:} chốt trên xác thực, kiểm tra một lần, có kiểm định.
+      \end{enumerate}
+    \column{0.36\textwidth}
+      \small
+      \textbf{Mục tiêu}
+      \begin{itemize}\setlength{\itemsep}{0.2em}
+        \item Top-10 cho mọi người dùng, kể cả chưa có lịch sử.
+        \item Dùng loại sự kiện và thời điểm.
+        \item Đo có khoảng tin cậy, đối chứng.
+        \item Bản demo tương tác.
+      \end{itemize}
+      \vspace{0.4em}
+      {\color{accent}$\Rightarrow$ \textbf{Hệ gợi ý lai}: bộ định tuyến chọn mô-đun theo nhóm người dùng.\par}
+  \end{columns}
+\end{frame}
+
+\section{Bộ dữ liệu}
+
 \begin{frame}{Dữ liệu}
   \small
   \begin{itemize}
@@ -160,7 +180,6 @@
   \end{tabular}}
 \end{frame}
 
-% ================================================================ 3b
 \begin{frame}{Ý nghĩa và cách dùng các trường dữ liệu}
   \scriptsize\renewcommand{\arraystretch}{1.18}
   \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.15\textwidth}>{\raggedright\arraybackslash}p{0.37\textwidth}>{\raggedright\arraybackslash}p{0.43\textwidth}@{}}
@@ -182,24 +201,104 @@
   \end{tabular}
 \end{frame}
 
-% ================================================================ 4
-\begin{frame}{Phân tích khám phá dữ liệu}
-  \small
-  Những việc nhóm đã làm trong bước EDA:
-  \vspace{0.3em}
-  \begin{itemize}
-    \setlength{\itemsep}{0.45em}
-    \item Đo tỉ lệ người dùng chưa có lịch sử trong tuần kiểm tra (33\%), từ đó xây mô-đun riêng dựa trên phiên hoặc nội dung.
-    \item Chỉ 11,8\% người dùng có lượt mua, nên chọn nhãn dương là thêm giỏ hoặc mua.
-    \item Kiểm tra dữ liệu thiếu: \texttt{category\_code} thiếu 32\%, tầng \texttt{item\_type} thiếu hơn 70\%,
-          nên mô hình theo nội dung dùng \texttt{category\_id}, thương hiệu và khoảng giá.
-    \item Điều tra lưu lượng tăng đột biến ngày 15–17/11 (gấp khoảng 3,7 lần ngày thường, không phải bot);
-          thử bỏ đi thì ALS kém hơn (NDCG@10 trên validation 0,161 $\to$ 0,120), nên giữ nguyên dữ liệu.
-    \item So sánh việc dùng thêm dữ liệu tháng 10: giúp FP-Growth có thêm luật kết hợp nhưng làm ALS kém đi, nên chỉ huấn luyện ALS trên tháng 11.
-  \end{itemize}
+\section{Đặc điểm của bộ dữ liệu}
+
+\begin{frame}{Đặc điểm của bộ dữ liệu (toàn bộ tháng 11)}
+  \begin{columns}[T]
+    \column{0.47\textwidth}
+      \scriptsize\renewcommand{\arraystretch}{1.12}
+      \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.5\linewidth}>{\raggedright\arraybackslash}p{0.42\linewidth}@{}}
+        \toprule
+        Sự kiện & 67,5 triệu\\
+        \quad xem / thêm giỏ / mua & 94,2 / 4,5 / 1,4\,\%\\
+        Người dùng / sản phẩm & 3,70 triệu / 190.662\\
+        Phiên / danh mục & 13,8 triệu / 684\\
+        Mật độ người dùng × sản phẩm & $4{,}9\cdot10^{-5}$\\
+        Sự kiện mỗi người dùng & trung vị 5, TB 18,3\\
+        Người dùng có thêm giỏ / mua & 23,5\% / 11,8\%\\
+        Sự kiện mỗi phiên & trung vị 2; 36,3\% phiên chỉ 1 sự kiện\\
+        1\% / 10\% sản phẩm đầu chiếm & 49,7\% / 82,8\% sự kiện\\
+        Thiếu \texttt{category\_code} / \texttt{brand} & 32,4\% / 13,7\%\\
+        \bottomrule
+      \end{tabular}
+    \column{0.5\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[ybar, bar width=3.2pt, scale only axis, width=0.8\linewidth, height=3.6cm, ymin=0, ymax=7,
+            xmin=0.3, xmax=30.7, xtick={1,5,10,15,20,24,30}, ylabel={triệu sự kiện}, ylabel style={font=\scriptsize},
+            x tick label style={font=\tiny}, y tick label style={font=\tiny},
+            axis x line*=bottom, axis y line*=left, ymajorgrids, grid style={muted!30}]
+          \addplot[fill=accentlight, draw=none] coordinates {(1,1.45) (2,1.56) (3,1.57) (4,1.79) (5,1.72) (6,1.69) (7,1.80) (8,1.90) (9,1.88) (10,1.94)
+            (11,2.01) (12,1.99) (13,2.02) (14,3.07) (18,2.02) (19,1.73) (20,1.70) (21,1.68) (22,1.57) (23,1.56)
+            (24,1.59) (25,1.59) (26,1.65) (27,1.65) (28,1.66) (29,1.85) (30,1.75)};
+          \addplot[fill=accent, draw=none] coordinates {(15,6.22) (16,6.50) (17,6.40)};
+        \end{axis}
+      \end{tikzpicture}\\[0.2em]
+      {\scriptsize Sự kiện mỗi ngày: thường khoảng 1,7 triệu; ngày 15–17/11 tăng khoảng 3,7 lần.\par}
+  \end{columns}
+  \vspace{0.6em}
+  {\footnotesize\raggedright Tính bằng \texttt{src/dataset\_stats.py} trên toàn bộ 67,5 triệu sự kiện của tháng 11.\par}
 \end{frame}
 
-\begin{frame}{Phương pháp đánh giá}
+\begin{frame}{Đặc điểm hành vi và hệ quả cho thiết kế}
+  \begin{columns}[T]
+    \column{0.52\textwidth}
+      \footnotesize
+      \begin{itemize}\setlength{\itemsep}{0.2em}
+        \item \textbf{Phễu:} 100 lượt xem $\to$ 4,8 lượt thêm giỏ; 30\% lượt thêm giỏ dẫn đến mua.
+        \item \textbf{Phiên ngắn:} 48,4\% phiên có $\ge$2 sản phẩm khác nhau; 61,3\% trong số đó chỉ thuộc một danh mục.
+        \item \textbf{Đuôi dài:} 10,3\% sản phẩm có dưới 3 sự kiện.
+        \item \textbf{Quay lại} (mẫu 5\%): xác suất thêm giỏ / mua lại một sản phẩm đã chạm là 0,12\% nếu chỉ xem, 1,38\% nếu đã thêm giỏ, 2,64\% nếu đã mua;
+              1,29\% nếu lần cuối cách $<$1 ngày, 0,06\% nếu cách 14–31 ngày.
+        \item \textbf{Tuần kiểm tra:} 203.462 người thêm giỏ / mua; 33\% chưa có lịch sử, 11\% có 1–4 sự kiện, 56\% có $\ge$5.
+      \end{itemize}
+    \column{0.44\textwidth}
+      \small
+      \textbf{Hệ quả cho thiết kế}
+      \begin{enumerate}\setlength{\itemsep}{0.3em}
+        \item Nhánh riêng cho người chưa có lịch sử (theo phiên, nội dung, xu hướng) bên cạnh lọc cộng tác.
+        \item Trọng số phân biệt xem / thêm giỏ / mua và giảm theo thời gian.
+        \item Gợi ý lại là tín hiệu mạnh nhưng phải đo riêng khả năng khám phá.
+        \item Nội dung sản phẩm dựa vào \texttt{category\_id}, thương hiệu, giá thay vì \texttt{category\_code}.
+      \end{enumerate}
+  \end{columns}
+\end{frame}
+
+\section{Xử lý dữ liệu}
+
+\begin{frame}{Xử lý dữ liệu}
+  \footnotesize
+  \begin{columns}[T]
+    \column{0.49\textwidth}
+      \textbf{Đọc và nén}
+      \begin{itemize}\setlength{\itemsep}{0.2em}
+        \item CSV đọc theo khối 1 triệu dòng $\to$ Parquet, kiểu dữ liệu gọn.
+        \item Mã hoá từ điển cột chuỗi; băm \texttt{user\_session} (UUID) thành số 64 bit $\to$ tháng 11 còn 908\,MB.
+      \end{itemize}
+      \vspace{0.3em}
+      \textbf{Lấy mẫu 5\% theo người dùng}
+      \begin{itemize}\setlength{\itemsep}{0.2em}
+        \item Giữ người dùng có $(\texttt{user\_id}\cdot 2654435761) \bmod 100 < 5$.
+        \item Giữ trọn lịch sử, phiên và giỏ của người được chọn; tỉ lệ xem / giỏ / mua gần như trùng toàn bộ dữ liệu.
+      \end{itemize}
+    \column{0.49\textwidth}
+      \textbf{Làm sạch}
+      \begin{itemize}\setlength{\itemsep}{0.2em}
+        \item Giữ đợt 15–17/11: bỏ đi thì ALS kém hơn (NDCG@10 0,161 $\to$ 0,120).
+        \item Không dùng \texttt{category\_code} trong mô hình (chỉ hiển thị).
+        \item ALS bỏ sản phẩm $<$3 sự kiện; FP-Growth giữ sản phẩm có trong $\ge$2 giỏ.
+        \item Gộp lượt xem liên tiếp cùng sản phẩm trong phiên.
+      \end{itemize}
+      \vspace{0.3em}
+      \textbf{Biến đổi phản hồi ngầm}
+      \begin{itemize}\setlength{\itemsep}{0.2em}
+        \item Trọng số xem 1 · thêm giỏ 3 · mua 5, nhân $2^{-a/7}$ ($a$: số ngày tới sự kiện cuối).
+        \item Nhãn dương = thêm giỏ hoặc mua; nhóm người dùng: 0 / 1–4 / $\ge$5 sự kiện trước tuần đánh giá.
+      \end{itemize}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Chia dữ liệu theo thời gian và dữ liệu cho từng nhánh}
   \centering
   \begin{tikzpicture}[font=\footnotesize]
     \fill[accentlight] (0,0) rectangle (8.2,0.6);
@@ -213,24 +312,49 @@
     \node[below, text=muted] at (10.6,0) {24/11};
     \node[below, text=muted] at (13,0) {30/11};
   \end{tikzpicture}
-  \vspace{0.6em}
+  \vspace{0.4em}
+
+  \raggedright\footnotesize
   \begin{columns}[T]
-    \column{0.5\textwidth}
-      \begin{itemize}
-        \item Chia theo thời gian: chốt mọi siêu tham số và mô-đun trên tuần xác thực, sau đó chạy kiểm tra một lần.
-        \item Nhãn dương: sản phẩm được thêm giỏ hoặc mua trong tuần.
-        \item Chỉ số chính: HitRate@10, NDCG@10 (định nghĩa theo bài giảng L8).
+    \column{0.49\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.25em}
+        \item Chốt mọi siêu tham số, mô-đun và trọng số trên tuần xác thực; huấn luyện lại trên dữ liệu trước 24/11 (55,75 triệu sự kiện) rồi kiểm tra \hl{một lần}.
+        \item Chia theo thời gian để mô hình không thấy “tương lai”.
+        \item Tháng 10 làm ALS kém đi (NDCG xác thực 0,111 so với 0,125) nhưng giúp FP-Growth (480 $\to$ 869 luật) $\Rightarrow$ ALS chỉ dùng tháng 11, FP-Growth dùng cả hai tháng.
       \end{itemize}
-    \column{0.5\textwidth}
-      \begin{itemize}
-        \item Khoảng tin cậy 95\% bằng bootstrap (gom theo phiên/giỏ khi các truy vấn tương quan).
-        \item So sánh hai hệ thống: bootstrap ghép cặp trên cùng người dùng, báo cáo $\Delta$, CI, $p$.
-        \item Nhóm theo số sự kiện trước tuần kiểm tra; “khách” suy từ lần đầu ghé, không phải trạng thái đăng nhập.
+    \column{0.49\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.25em}
+        \item \textbf{Ma trận người dùng × sản phẩm} cho ALS và nội dung.
+        \item \textbf{Chuỗi phiên} cho co-visitation, Item2Vec, LightGBM: mỗi tiền tố là một truy vấn, nhãn là bước kế tiếp.
+        \item \textbf{Giỏ hàng} cho FP-Growth: sản phẩm thêm giỏ / mua cùng phiên, giỏ $\ge$2 sản phẩm.
+        \item Cả tháng 11 trên 14\,GB RAM: cắt theo vị trí, tính theo khối, hai tiến trình (xác thực / kiểm tra).
       \end{itemize}
   \end{columns}
 \end{frame}
 
-% ================================================================ 5
+\section{Các phương pháp liên quan}
+
+\begin{frame}{Các phương pháp liên quan}
+  \scriptsize\renewcommand{\arraystretch}{1.22}
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.2\textwidth}>{\raggedright\arraybackslash}p{0.5\textwidth}>{\raggedright\arraybackslash}p{0.23\textwidth}@{}}
+    \toprule
+    \textbf{Phương pháp} & \textbf{Ý tưởng} & \textbf{Dùng trong hệ}\\
+    \midrule
+    Độ phổ biến & Sản phẩm được tương tác nhiều nhất (toàn cục, 7 ngày, theo danh mục) & Đối chứng; người chưa có lịch sử\\
+    ALS cho phản hồi ngầm (Hu và cs., 2008) &
+      $\min \sum_{u,i} c_{ui}(p_{ui}-x_u^\top y_i)^2 + \lambda(\|x\|^2+\|y\|^2)$, $c_{ui}=1+\alpha r_{ui}$; luân phiên giải nghiệm đóng theo $x$ và $y$ &
+      Thành viên cũ; đặc trưng cho LightGBM\\
+    Theo nội dung & Hồ sơ = tổng vector thuộc tính sản phẩm đã tương tác; xếp theo cosine & Thành viên mới\\
+    Co-visitation, Item2Vec (Barkan và cs., 2016) & Đếm cặp sản phẩm gần nhau trong phiên; Word2Vec skip-gram coi phiên là câu, sản phẩm là từ & Sinh ứng viên theo phiên\\
+    LambdaRank, LightGBM & Cây tăng cường học hàm điểm $s(q,i)$; gradient theo cặp có trọng số $|\Delta\mathrm{NDCG}_{ij}|$ & Xếp lại ứng viên theo phiên\\
+    Hệ lai (Burke, 2002), RRF & Chuyển đổi theo tình huống; kết hợp thứ hạng $\sum_m 1/(k+\mathrm{rank}_m)$ & Bộ định tuyến, kết hợp mô-đun\\
+    FP-Growth (Han và cs., 2000) & Luật $A\Rightarrow B$ với support, confidence, lift; khai thác FP-tree, không sinh ứng viên & Mua kèm\\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+\section{Thuật toán đề xuất}
+
 \begin{frame}{Kiến trúc hệ gợi ý lai}
   \centering
   \begin{tikzpicture}[
@@ -257,7 +381,6 @@
   \end{tikzpicture}
 \end{frame}
 
-% ================================================================ methods per group
 \begin{frame}{Phương pháp cho từng nhóm người dùng}
   \small
   Bộ định tuyến xác định nhóm theo số sự kiện của người dùng trước tuần kiểm tra (0 / 1–4 / $\ge$5), rồi chọn mô-đun.
@@ -287,7 +410,6 @@
   \end{tabular}
 \end{frame}
 
-% ================================================================ detail: guest
 \begin{frame}{Gợi ý theo phiên}
   \centering
   \begin{tikzpicture}[font=\scriptsize, box/.style={draw=accent, rounded corners=3pt, fill=accent!6, align=center,
@@ -305,11 +427,10 @@
     \item Co-visitation: đếm cặp sản phẩm cách nhau tối đa 3 bước trong cùng phiên, ưu tiên phiên gần đây. Chấm ứng viên từ 3 sản phẩm gần nhất, giảm trọng số 0,7 mỗi bước.
     \item Item2Vec: Word2Vec 64 chiều trên chuỗi phiên, thêm token danh mục và thương hiệu. Truy vấn từ 5 sản phẩm gần nhất; tìm sản phẩm gần nhất theo cosine.
     \item LightGBM: học từ 72.552 truy vấn trong tuần xác thực, dự đoán sản phẩm xem tiếp. Đặc trưng gồm hạng, điểm, độ phổ biến, danh mục, thương hiệu và giá.
-    \item HitRate@10 đạt 0,345 so với 0,262 của co-visitation. Tập ứng viên chỉ chứa 52,7\% sản phẩm kế tiếp; 14\% là sản phẩm đã xem, nên giao diện có hàng “Xem lại”.
+    \item Bản mở rộng (chỉ ngoại tuyến): thêm ALS (điểm, hạng, độ tương đồng; thêm 20 ứng viên), loại sự kiện, thời điểm và ý định phiên, tổng 35 đặc trưng; học trên toàn bộ 81.043 phiên xác thực.
   \end{itemize}
 \end{frame}
 
-% ================================================================ detail: new member
 \begin{frame}{Thành viên mới: gợi ý theo nội dung}
   \centering
   \begin{tikzpicture}[font=\scriptsize, box/.style={draw=accent, rounded corners=3pt, fill=accent!6, align=center,
@@ -333,7 +454,6 @@
   \end{itemize}
 \end{frame}
 
-% ================================================================ detail: returning member
 \begin{frame}{Thành viên cũ: ALS + nội dung + xu hướng + nhắc lại}
   \centering
   \begin{tikzpicture}[font=\scriptsize, box/.style={draw=accent, rounded corners=3pt, fill=accent!6, align=center,
@@ -358,14 +478,33 @@
           Trên mẫu 5\%: sau view 0,1\%, sau cart 1,4\%, sau purchase 2,6\%.
     \item Rank fusion: mỗi mô-đun đóng góp 50 sản phẩm đầu; hạng 5, 5, 12 cho $1/15 + 1/15 + 1/22 \approx 0{,}179$. Chọn trên tuần xác thực:
           1–4 sự kiện dùng ALS + trending + nhắc lại (trọng số 2), $\ge$5 sự kiện thêm content, nhắc lại trọng số 3.
-    \item Toàn bộ tháng 11, HitRate@10: 0,401 (nhóm $\ge$5 sự kiện) và 0,268 (1–4 sự kiện), trước đó 0,309 và 0,242.
   \end{itemize}
 \end{frame}
 
-% ================================================================ 6
+\section{Kết quả}
 
+\begin{frame}{Thiết lập đánh giá}
+  \small
+  Nhãn dương: sản phẩm được thêm giỏ hoặc mua trong tuần đánh giá; danh sách $K=10$; $\text{rel}_j=1$ nếu sản phẩm hạng $j$ thuộc nhãn.
+  \[
+    \text{HitRate@}K = \mathbb{1}\Bigl[\sum_{j\le K}\text{rel}_j>0\Bigr],\qquad
+    \text{NDCG@}K = \frac{\sum_{j\le K}\text{rel}_j/\log_2(j+1)}{\sum_{j\le \min(K,|\text{nhãn}|)} 1/\log_2(j+1)}
+  \]
+  \begin{columns}[T]
+    \column{0.49\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.3em}
+        \item \textbf{Chuẩn}: nhãn gồm mọi sản phẩm.
+        \item \textbf{Chỉ sản phẩm mới}: bỏ sản phẩm đã tương tác khỏi cả nhãn và danh sách gợi ý (đo khả năng khám phá).
+        \item “Khách” suy từ lần đầu ghé, không phải trạng thái đăng nhập.
+      \end{itemize}
+    \column{0.49\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.3em}
+        \item Khoảng tin cậy 95\% bằng bootstrap (gom theo phiên / giỏ khi truy vấn tương quan); so sánh hai hệ bằng bootstrap ghép cặp, báo cáo $\Delta$, CI, $p$.
+        \item Người dùng có lịch sử: \hl{toàn bộ tháng 11}. Phiên, chưa có lịch sử, mua kèm: \hl{mẫu 5\%}.
+      \end{itemize}
+  \end{columns}
+\end{frame}
 
-% ================================================================ 7
 \begin{frame}{Kết quả theo mức lịch sử}
   \begin{columns}[T]
     \column{0.5\textwidth}
@@ -396,7 +535,6 @@
   \end{columns}
 \end{frame}
 
-% ================================================================ 8
 \begin{frame}{Kết quả: gợi ý theo lịch sử người dùng}
   \centering
   {\small Tháng 11 có 67,5 triệu sự kiện; huấn luyện trên 55,75 triệu sự kiện trước 24/11, kiểm tra trên tuần 24–30/11\par}
@@ -413,7 +551,6 @@
   \end{itemize}
 \end{frame}
 
-% ================================================================ 9
 \begin{frame}{Kiểm tra độ vững: sản phẩm chưa từng tương tác}
   \begin{columns}[T]
     \column{0.52\textwidth}
@@ -444,16 +581,16 @@
   \end{columns}
 \end{frame}
 
-% ================================================================ 10
 \begin{frame}{Dự đoán sản phẩm xem tiếp trong phiên}
   \begin{columns}[T]
     \column{0.5\textwidth}
-      \begin{itemize}
-        \item Co-visitation: đếm các cặp sản phẩm xuất hiện gần nhau trong phiên, có trọng số theo thời gian.
-        \item Item2Vec (Word2Vec trên chuỗi phiên) + thông tin bổ sung: chèn token danh mục, thương hiệu
-              $\to$ +35\% HitRate@10 cho Item2Vec.
-        \item LightGBM re-ranker (LambdaRank) xếp lại ứng viên của hai mô hình theo thứ hạng, độ tương đồng, giá, độ phổ biến và tỉ lệ thêm giỏ.
+      \footnotesize
+      \begin{itemize}\setlength{\itemsep}{0.25em}
         \item 89.460 truy vấn từ 20.000 phiên kiểm tra (mẫu 5\% người dùng).
+        \item Thêm token danh mục, thương hiệu vào Item2Vec: +35\% HitRate@10 cho Item2Vec.
+        \item LightGBM 0,345 so với co-visitation 0,262; đặc trưng mạnh nhất là số bước kể từ lần xem.
+        \item Tập ứng viên chỉ chứa 52,7\% sản phẩm kế tiếp (54,7\% khi thêm ALS); 14\% là sản phẩm đã xem, nên giao diện có hàng “Xem lại”.
+        \item Bản mở rộng đạt 0,356; thêm dữ liệu hay cây lớn hơn không tăng nữa.
       \end{itemize}
     \column{0.48\textwidth}
       \begin{tikzpicture}
@@ -471,13 +608,12 @@
         \end{axis}
       \end{tikzpicture}
       {\scriptsize LightGBM hơn co-visitation +0,083 [+0,080; +0,086]. Thêm ALS, loại sự kiện, thời điểm, học trên 81k phiên: +0,013 (chỉ offline).\par}
-      \vspace{0.4em}
+      \vspace{0.2em}
       {\scriptsize Khách = phiên truy cập đầu (user\_id chưa từng xuất hiện trước đó, vì dữ liệu không có cờ đăng nhập), chiếm
       16\% số phiên: LightGBM 0,353, co-visitation 0,277 $\Rightarrow$ không cần lịch sử người dùng.\par}
   \end{columns}
 \end{frame}
 
-% ================================================================ 11
 \begin{frame}{Người dùng chưa có lịch sử: xu hướng $\to$ theo phiên}
   \small
   \begin{columns}[T]
@@ -506,7 +642,6 @@
   \end{columns}
 \end{frame}
 
-% ================================================================ 12
 \begin{frame}{Giỏ hàng: sản phẩm thường được mua cùng}
   \begin{columns}[T]
     \column{0.5\textwidth}
@@ -536,7 +671,6 @@
   \end{columns}
 \end{frame}
 
-% ================================================================ 13
 \begin{frame}{Minh hoạ: khách và thành viên cũ}
   \begin{columns}[T]
     \column{0.49\textwidth}\centering
@@ -548,7 +682,6 @@
   \end{columns}
 \end{frame}
 
-% ================================================================ 14
 \begin{frame}{Minh hoạ: chuyển trạng thái và đánh giá}
   \begin{columns}[T]
     \column{0.42\textwidth}
@@ -565,48 +698,50 @@
   \end{columns}
 \end{frame}
 
-% ================================================================ 15
-\begin{frame}{Hạn chế}
-  \begin{itemize}
-    \item Đánh giá ngoại tuyến trên một tuần, chưa có A/B test. Nhánh người dùng dùng toàn bộ tháng 11; nhánh phiên và giỏ hàng dùng mẫu 5\%. Sản phẩm chưa tương tác bị xem là không phù hợp, nên điểm có thể thấp hơn thực tế.
+\section{Kết luận và nhược điểm}
+
+\begin{frame}{Kết luận}
+  \centering
+  \num{0,318}{Người dùng có lịch sử\\{\scriptsize so với ALS 0,254}}\hfill
+  \num{0,345}{Theo phiên (0,356 khi thêm ALS)\\{\scriptsize so với co-visitation 0,262}}\hfill
+  \num{0,312}{Mua kèm\\{\scriptsize so với phổ biến cùng danh mục 0,248}}\hfill
+  \num{0,379}{Chưa có lịch sử, sản phẩm mới\\{\scriptsize so với xu hướng 0,185 (672 người)}}
+  \vspace{1.0em}
+
+  \raggedright\small
+  \begin{itemize}\setlength{\itemsep}{0.3em}
+    \item Bộ định tuyến chọn mô-đun theo lượng lịch sử; mọi lựa chọn chốt trên tuần xác thực, tuần kiểm tra chạy một lần.
+    \item Loại sự kiện và thời điểm là tín hiệu mạnh cho người có lịch sử (mô-đun nhắc lại $+0{,}054$, $p<0{,}001$), nhưng gần như không thêm gì trong phiên ($+0{,}002$).
+    \item Với sản phẩm chưa từng tương tác, định tuyến mới chỉ tăng $0{,}018$; nhắc lại không đổi phần này.
+    \item Toàn bộ tháng 11 (67,5 triệu sự kiện) chạy được trên máy 14\,GB RAM.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Nhược điểm và hạn chế}
+  \small
+  \begin{itemize}\setlength{\itemsep}{0.05em}
+    \item Đánh giá ngoại tuyến trên một tuần, chưa có A/B test; nhánh phiên và giỏ hàng chỉ dùng mẫu 5\%. Sản phẩm chưa tương tác bị coi là không phù hợp, nên điểm có thể thấp hơn thực tế.
     \item Thiên lệch về độ phổ biến: $\sim$90\% gợi ý thuộc 1\% sản phẩm phổ biến nhất; độ phủ danh mục $\approx$ 2,6\%.
-    \item Lợi thế của nhóm có lịch sử phần lớn đến từ gợi ý lại; với sản phẩm chưa từng tương tác chỉ còn +0,022 so với trending; nhắc lại không cải thiện phần này.
+    \item Lợi thế của nhóm có lịch sử phần lớn đến từ gợi ý lại; với sản phẩm chưa từng tương tác chỉ còn +0,022 so với trending.
     \item \texttt{RecentIntent} chỉ thử trên mẫu 5\%, không đưa vào bản cả tháng.
-    \item Nhóm chưa có lịch sử: kết quả với sản phẩm chưa từng tương tác dựa trên 672 người dùng, đo tại lần đầu thêm giỏ.
-    \item Dữ liệu không có cờ đăng nhập: “khách” được suy ra từ phiên truy cập đầu, không phải nhãn gốc; demo đăng ký không được đánh giá riêng.
-    \item Dữ liệu không có tên / ảnh sản phẩm; bản minh hoạ hiển thị thương hiệu và danh mục.
+    \item Nhóm chưa có lịch sử: kết quả với sản phẩm chưa từng tương tác chỉ dựa trên 672 người dùng.
+    \item Không có cờ đăng nhập: “khách” được suy ra từ phiên truy cập đầu; demo đăng ký không được đánh giá riêng.
+    \item Không có tên / ảnh sản phẩm; bản minh hoạ hiển thị thương hiệu và danh mục.
     \item Nhánh phiên bão hoà ở 0,356: thêm dữ liệu hay cây lớn hơn chỉ tăng $\le$ 0,001.
   \end{itemize}
 \end{frame}
 
-% ================================================================ 16
-\begin{frame}{Kết luận và hướng phát triển}
-  \begin{columns}[T]
-    \column{0.5\textwidth}
-      \textbf{Kết luận}
-      \begin{itemize}
-        \item Các nhánh cải thiện HitRate@10 trong những phép đo tương ứng:
-          \begin{itemize}
-            \item Bộ định tuyến + nhắc lại: 0,318 so với ALS 0,254
-            \item Theo phiên: 0,345 (0,356 khi thêm ALS) so với 0,262
-            \item Mua kèm: 0,312 so với 0,248 (+26\%)
-            \item Chưa có lịch sử: 0,379 so với 0,185 trên 672 người, chỉ xét sản phẩm chưa tương tác
-          \end{itemize}
-        \item Sản phẩm chưa từng tương tác: định tuyến mới tăng 0,018; nhắc lại không đổi phần này.
-      \end{itemize}
-    \column{0.5\textwidth}
-      \textbf{Hướng phát triển}
-      \begin{itemize}
-        \item Xếp hạng lại để tăng đa dạng (MMR), giảm thiên lệch độ phổ biến; báo cáo đánh đổi giữa độ chính xác và độ phủ.
-        \item Đưa bản LightGBM có ALS vào demo; tăng độ phủ ứng viên (hiện 54,7\%).
-        \item Đưa nhóm chưa có lịch sử vào cùng phép đánh giá bộ định tuyến.
-        \item Tinh chỉnh ALS và trọng số kết hợp cho sản phẩm chưa từng tương tác.
-        \item Online A/B test nếu có điều kiện.
-      \end{itemize}
-  \end{columns}
+\begin{frame}{Hướng phát triển}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item Xếp hạng lại để tăng đa dạng (MMR), giảm thiên lệch độ phổ biến; báo cáo đánh đổi giữa độ chính xác và độ phủ.
+    \item Đưa bản LightGBM có ALS vào demo; tăng độ phủ ứng viên của nhánh phiên (hiện 54,7\%).
+    \item Đưa nhóm chưa có lịch sử vào cùng phép đánh giá bộ định tuyến.
+    \item Tinh chỉnh ALS và trọng số kết hợp cho sản phẩm chưa từng tương tác.
+    \item Chạy nhánh phiên và mua kèm trên toàn bộ tháng 11.
+    \item Online A/B test nếu có điều kiện.
+  \end{itemize}
 \end{frame}
 
-% ================================================================ 17
 \begin{frame}[plain]
   \centering\vspace{3em}
   {\fontsize{28}{32}\selectfont\color{accent}\bfseries Cảm ơn thầy cô và các bạn!\par}
