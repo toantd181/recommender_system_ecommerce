@@ -1,18 +1,24 @@
 % Báo cáo bài tập lớn IT4613 – Hệ gợi ý lai cho sàn thương mại điện tử (REES46)
 % Biên dịch:  cd report && latexmk -lualatex main.tex     (hoặc chạy lualatex hai lần)
 % Cần: texlive-luatex, texlive-pictures (TikZ, pgfplots), texlive-latex-extra; phông Noto Sans.
-\documentclass[11pt,a4paper]{article}
+\documentclass[a4paper,12pt]{article}
 
-\usepackage{fontspec}
-\setmainfont{Noto Sans}[Scale=0.92]
-\setsansfont{Noto Sans}[Scale=0.92]
-\setmonofont{DejaVu Sans Mono}[Scale=0.8]
-\usepackage[a4paper,margin=2.5cm]{geometry}
+% Trình bày theo mẫu báo cáo của Trường CNTT&TT (Big_Data_20251_Report): 12pt, lề 25/20/25/25 mm,
+% chữ Latin Modern + toán Palatino (mathpple), đoạn thụt 25pt, chú thích căn giữa, bìa có logo.
 \usepackage{amsmath,amssymb}
+\usepackage{mathpple}
+\usepackage{fontspec}
+\setmonofont{DejaVu Sans Mono}[Scale=0.8]
+\usepackage[a4paper, left=25mm, right=20mm, top=25mm, bottom=25mm]{geometry}
+\usepackage{graphicx}
+\usepackage{indentfirst}
+\usepackage[titles]{tocloft}
+\setlength{\cftbeforesecskip}{0.45em}
+\usepackage[skip=10pt plus1pt, indent=25pt]{parskip}
 \usepackage{booktabs}
 \usepackage[table]{xcolor}
 \usepackage{enumitem}
-\usepackage{caption}
+\usepackage[justification=centering]{caption}
 \usepackage{tikz}
 \usetikzlibrary{positioning,arrows.meta,calc}
 \usepackage{pgfplots}
@@ -21,36 +27,64 @@
   /pgfplots/.cd,
   xticklabel={\pgfmathprintnumber[assume math mode=true]{\tick}},
   yticklabel={\pgfmathprintnumber[assume math mode=true]{\tick}}}
-\usepackage[hidelinks]{hyperref}
+\usepackage[unicode]{hyperref}
+\hypersetup{colorlinks=true, urlcolor=black, linkcolor=black, citecolor=black, unicode=true}
 
 \definecolor{accent}{HTML}{6366F1}
 \definecolor{accentlight}{HTML}{C7D2FE}
 \definecolor{muted}{HTML}{A1A1AA}
 \definecolor{ink}{HTML}{1F2937}
-\color{ink}
 
-\setlength{\parskip}{0.45em}
-\setlength{\parindent}{0pt}
 \renewcommand{\arraystretch}{1.12}
 \captionsetup{font=small,labelfont=bf}
 \setlist{itemsep=0.15em,topsep=0.2em}
 \renewcommand{\figurename}{Hình}
 \renewcommand{\tablename}{Bảng}
 \renewcommand{\refname}{Tài liệu tham khảo}
+\renewcommand{\contentsname}{Mục lục}
+\renewcommand{\abstractname}{Tóm tắt}
 \newcommand{\hit}{HitRate@10}
 \newcommand{\ndcg}{NDCG@10}
 \newcommand{\code}[1]{\texttt{#1}}
 \DeclareRobustCommand{\ra}{\ensuremath{\rightarrow}}
 \DeclareRobustCommand{\gex}{\ensuremath{\ge}}
 
-\title{\textbf{Hệ gợi ý sản phẩm lai theo nhóm người dùng\\cho sàn thương mại điện tử}\\[0.4em]
-  \large Bộ dữ liệu REES46, tháng 11/2019}
-\author{Nhóm 7 -- Học phần IT4613 Hệ gợi ý\\[0.4em]
-  Nguyễn Minh Khôi (20235123)\\ Phạm Hoàng Thái Dương (20235061)\\ Trần Đức Toàn (20235232)}
-\date{\today}
-
 \begin{document}
-\maketitle
+\thispagestyle{empty}
+
+\begin{center}
+{\Large \textbf{ĐẠI HỌC BÁCH KHOA HÀ NỘI}}\\[4pt]
+{\large Trường Công nghệ Thông tin và Truyền thông}\\[1pt]
+
+\rule{12cm}{0.4pt}\\[1.5cm]
+
+\includegraphics[width=4cm]{images/logo.jpg}\\[1.8cm]
+
+{\fontsize{32pt}{1}\selectfont \textbf{BÁO CÁO}}\\[0.4cm]
+{\fontsize{20pt}{1}\selectfont Hệ gợi ý -- IT4613}\\[0.8cm]
+{\fontsize{18pt}{22pt}\selectfont \textbf{Hệ gợi ý sản phẩm lai theo nhóm người dùng\\cho sàn thương mại điện tử}}\\[0.3cm]
+{\large Bộ dữ liệu REES46, tháng 11/2019}\\[1.5cm]
+
+{\Large \textbf{GVHD: \rule{6cm}{0.4pt}}}\\[6pt]
+\vspace{0.3cm}
+{\large Nhóm 7}\\[6pt]
+\begin{tabular}{|c|l|c|}
+  \hline
+  \textbf{STT} & \textbf{Họ và tên} & \textbf{MSSV}\\
+  \hline
+  1 & Nguyễn Minh Khôi & 20235123\\
+  2 & Phạm Hoàng Thái Dương & 20235061\\
+  3 & Trần Đức Toàn & 20235232\\
+  \hline
+\end{tabular}
+
+\vfill
+{\large Hà Nội, \number\year}
+\end{center}
+
+\newpage
+{\setlength{\parskip}{0pt}\tableofcontents}
+\newpage
 
 \begin{abstract}
 \noindent
@@ -123,7 +157,7 @@ Bảng~\ref{tab:fields} mô tả các trường và cách nhóm dùng chúng; B�
 \end{table}
 
 \begin{table}[h]
-\centering\scriptsize
+\centering\small
 \caption{Một phiên mẫu trong dữ liệu (cùng \code{user\_id} và \code{user\_session}; danh mục \code{electronics.smartphone}, thương hiệu \code{apple}).}\label{tab:example}
 \begin{tabular}{@{}llrr@{}}
 \toprule
@@ -433,7 +467,7 @@ Bảng~\ref{tab:users} so sánh các hệ trên 203.462 người dùng kiểm tr
 (ít lịch sử: ALS + xu hướng; nhiều lịch sử: ALS + nội dung + xu hướng).
 
 \begin{table}[h]
-\centering\small
+\centering\footnotesize\setlength{\tabcolsep}{5pt}
 \caption{\hit{} trên tuần kiểm tra, toàn bộ tháng 11 ($n=203.462$), giao thức chuẩn.}\label{tab:users}
 \begin{tabular}{@{}lccccc@{}}
 \toprule
@@ -538,7 +572,7 @@ khác với nhóm có lịch sử (mô-đun nhắc lại, $+0{,}054$).
 \textbf{ALS cho nhánh theo phiên và gộp tín hiệu} (bản mở rộng ở Mục~\ref{sec:algo}). Bảng~\ref{tab:session-plus} cho kết quả; mọi dòng đo trên cùng 89.460 truy vấn và so sánh ghép cặp với bản 14 đặc trưng.
 
 \begin{table}[h]
-\centering\small
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
 \caption{LightGBM với các nhóm tín hiệu thêm và số phiên huấn luyện (mẫu 5\%, 89.460 truy vấn).}\label{tab:session-plus}
 \begin{tabular}{@{}llcc@{}}
 \toprule
@@ -546,10 +580,10 @@ khác với nhóm có lịch sử (mô-đun nhắc lại, $+0{,}054$).
 \midrule
 14 đặc trưng & 15.000 & 0,345 [0,340; 0,350] & --\\
 + ALS (đặc trưng và ứng viên) & 15.000 & 0,350 [0,345; 0,355] & $+0{,}006$\\
-+ ALS, loại sự kiện, thời điểm & 15.000 & 0,350 [0,345; 0,355] & $+0{,}005$\\
-+ ALS, loại sự kiện, thời điểm, ý định & 15.000 & 0,351 [0,346; 0,356] & $+0{,}006$\\
-+ ALS, loại sự kiện, thời điểm, ý định & 45.000 & 0,356 [0,351; 0,361] & $+0{,}011$\\
-\textbf{+ ALS, loại sự kiện, thời điểm, ý định} & \textbf{81.043 (toàn bộ)} & \textbf{0,356} [0,351; 0,362] & $\mathbf{+0{,}013}$\\
++ ALS, sự kiện, thời điểm & 15.000 & 0,350 [0,345; 0,355] & $+0{,}005$\\
++ ALS, sự kiện, thời điểm, ý định & 15.000 & 0,351 [0,346; 0,356] & $+0{,}006$\\
++ ALS, sự kiện, thời điểm, ý định & 45.000 & 0,356 [0,351; 0,361] & $+0{,}011$\\
+\textbf{+ ALS, sự kiện, thời điểm, ý định} & \textbf{81.043 (toàn bộ)} & \textbf{0,356} [0,351; 0,362] & $\mathbf{+0{,}013}$\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -602,6 +636,7 @@ Nhóm xây dựng và đánh giá một hệ gợi ý lai cho sàn thương mạ
 Đa dạng hoá danh sách (MMR) và báo cáo đánh đổi độ chính xác -- độ phủ; đưa bản LightGBM gộp tín hiệu vào demo và mở rộng tập ứng viên của nhánh theo phiên;
 mở rộng nhánh theo phiên và mua kèm ra toàn bộ dữ liệu; thử nghiệm trực tuyến (A/B).
 
+\addcontentsline{toc}{section}{Tài liệu tham khảo}
 \begin{thebibliography}{9}
 \bibitem{hu2008} Y.~Hu, Y.~Koren, C.~Volinsky. Collaborative Filtering for Implicit Feedback Datasets. \emph{IEEE ICDM}, 2008.
 \bibitem{barkan2016} O.~Barkan, N.~Koenigstein. Item2Vec: Neural Item Embedding for Collaborative Filtering. \emph{IEEE MLSP}, 2016.
