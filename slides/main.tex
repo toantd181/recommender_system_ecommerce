@@ -722,14 +722,13 @@
 \begin{frame}{Nhược điểm và hạn chế}
   \small
   \begin{itemize}\setlength{\itemsep}{0.05em}
-    \item Đánh giá ngoại tuyến trên một tuần, chưa có A/B test; nhánh phiên và giỏ hàng chỉ dùng mẫu 5\%. Sản phẩm chưa tương tác bị coi là không phù hợp, nên điểm có thể thấp hơn thực tế.
+    \item Đánh giá ngoại tuyến trên một tuần, chưa có A/B test. Sản phẩm chưa tương tác bị coi là không phù hợp, nên điểm có thể thấp hơn thực tế.
+    \item Với 14\,GB RAM, nhóm ưu tiên chạy cả tháng cho nhánh người dùng; nhánh phiên và giỏ hàng đánh giá trên mẫu 5\% (89.460 truy vấn, CI $\pm$0,005). Đường học gần như phẳng nên kết luận khó đổi, nhưng con số trên toàn bộ dữ liệu có thể khác đôi chút.
     \item Thiên lệch về độ phổ biến: $\sim$90\% gợi ý thuộc 1\% sản phẩm phổ biến nhất; độ phủ danh mục $\approx$ 2,6\%.
     \item Lợi thế của nhóm có lịch sử phần lớn đến từ gợi ý lại; với sản phẩm chưa từng tương tác chỉ hơn trending +0,036 (HitRate 0,189).
-    \item \texttt{RecentIntent} chỉ thử trên mẫu 5\%, không đưa vào bản cả tháng.
-    \item Nhóm chưa có lịch sử: kết quả với sản phẩm chưa từng tương tác chỉ dựa trên 672 người dùng.
-    \item Không có cờ đăng nhập: “khách” được suy ra từ phiên truy cập đầu; demo đăng ký không được đánh giá riêng.
-    \item Không có tên / ảnh sản phẩm; bản minh hoạ hiển thị thương hiệu và danh mục.
-    \item Nhánh phiên bão hoà ở 0,356: thêm dữ liệu hay cây lớn hơn chỉ tăng $\le$ 0,001.
+    \item Nhánh phiên chạm trần 0,356 với tín hiệu hiện có: tập ứng viên chỉ chứa 54,7\% sản phẩm kế tiếp; thêm dữ liệu, cây hay ứng viên đều tăng $\le$ 0,001.
+    \item Nhóm chưa có lịch sử: kết quả với sản phẩm chưa từng tương tác dựa trên 672 người dùng, mang tính gợi ý.
+    \item Không có cờ đăng nhập (“khách” suy từ phiên đầu); không có tên / ảnh sản phẩm.
   \end{itemize}
 \end{frame}
 

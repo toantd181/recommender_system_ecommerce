@@ -257,6 +257,8 @@ Mẫu 5\% được lấy \emph{theo người dùng} chứ không theo dòng: gi�
 (nhân với một số lớn để các mã liền nhau không rơi vào cùng một nhóm).
 Cách này giữ nguyên toàn bộ lịch sử và các phiên, giỏ hàng của người được chọn. Mẫu có đặc điểm gần như trùng toàn bộ dữ liệu (xem 94,2\%, thêm giỏ 4,5\%, mua 1,3\%; trung vị 5 sự kiện mỗi người dùng; 48,6\% phiên có từ 2 sản phẩm).
 
+\textbf{Phân bổ tài nguyên.} Với 14\,GB RAM, nhóm ưu tiên chạy toàn bộ tháng 11 cho nhánh người dùng có lịch sử, nơi độ dài lịch sử của từng người là yếu tố quyết định. Nhánh theo phiên và mua kèm chỉ dùng tín hiệu trong phiên hoặc giỏ hiện tại, nên nhóm đánh giá trên mẫu 5\%. Mẫu này vẫn đủ lớn để so sánh: 81.043 phiên xác thực, 89.460 truy vấn kiểm tra (khoảng tin cậy 95\% rộng khoảng $\pm 0{,}005$). Đường học ở Bảng~\ref{tab:session-plus} cho thấy kết quả gần như không đổi khi tăng dữ liệu huấn luyện (45.000 \ra{} 81.043 phiên: $+0{,}0003$).
+
 \subsection{Làm sạch}
 \begin{itemize}
   \item \textbf{Đợt tăng đột biến 15--17/11 được giữ lại.} Thử loại bỏ thì ALS kém hơn (\ndcg{} trên tập xác thực 0,161 \ra{} 0,120), nên dữ liệu được giữ nguyên.
@@ -665,17 +667,17 @@ Nhóm xây dựng và đánh giá một hệ gợi ý lai cho sàn thương mạ
   \item \textbf{Đánh giá ngoại tuyến.} Đánh giá chỉ trên một tuần, chưa có A/B test. Sản phẩm chưa từng tương tác bị coi là không phù hợp nên điểm có thể thấp hơn giá trị thực.
   \item \textbf{Gợi ý lại so với khám phá.} Phần lớn lợi thế của nhóm có lịch sử đến từ gợi ý lại sản phẩm đã biết. Với sản phẩm chưa từng tương tác, bộ định tuyến chỉ hơn xu hướng $+0{,}023$; thêm co-visitation tách theo loại sự kiện nâng khoảng cách lên $+0{,}036$, nhưng \hit{} ở giao thức này vẫn chỉ 0,189.
   \item \textbf{Thiên lệch về độ phổ biến.} Khoảng 90\% gợi ý thuộc 1\% sản phẩm phổ biến nhất, độ phủ danh mục khoảng 2,6\%; chưa có bước đa dạng hoá.
-  \item \textbf{Phạm vi dữ liệu.} Các phần khách, chưa có lịch sử và mua kèm chỉ chạy trên mẫu 5\%; kết quả của nhóm chưa có lịch sử ở giao thức ``chỉ sản phẩm mới'' dựa trên 672 người dùng. Siêu tham số ALS không được chọn lại cho cả tháng.
+  \item \textbf{Phạm vi dữ liệu.} Do giới hạn bộ nhớ, nhánh theo phiên, nhóm chưa có lịch sử và mua kèm được đánh giá trên mẫu 5\% người dùng thay vì toàn bộ tháng 11. Đường học cho thấy thêm dữ liệu gần như không đổi kết quả của nhánh theo phiên, nên kết luận so sánh khó thay đổi; tuy vậy, con số tuyệt đối trên toàn bộ dữ liệu có thể khác đôi chút. Kết quả của nhóm chưa có lịch sử ở giao thức ``chỉ sản phẩm mới'' dựa trên 672 người dùng nên chỉ mang tính gợi ý. Siêu tham số ALS chọn trên mẫu và giữ nguyên khi chạy cả tháng.
   \item \textbf{Không có cờ đăng nhập.} ``Khách'' là xấp xỉ (phiên lần đầu ghé), nhóm thành viên mới không có nhãn riêng nên được đo qua nhóm ít lịch sử; demo đăng ký không được đánh giá riêng.
-  \item \textbf{Nhánh theo phiên đã bão hoà.} Gộp ALS, loại sự kiện, thời điểm và ý định phiên đưa \hit{} lên 0,356; thêm dữ liệu huấn luyện, cây lớn hơn hay nhiều cây hơn ở bước cuối đều tăng không quá $+0{,}001$. Bản gộp tín hiệu chưa được đưa vào demo; thêm co-visitation tách loại sự kiện và Item2Vec có token loại sự kiện chỉ tăng $+0{,}0008$ ($p=0{,}08$).
-  \item \textbf{Trần ứng viên.} Tập ứng viên của nhánh theo phiên chỉ chứa 52,7\% sản phẩm kế tiếp (54,7\% khi thêm ALS). Mở rộng từ 30 lên 100 ứng viên mỗi nguồn nâng tỉ lệ này lên 65,9\% nhưng \hit{} chỉ tăng $+0{,}001$ ($p=0{,}094$, mẫu 8.000 phiên), nên giới hạn nằm ở cả bộ xếp hạng chứ không chỉ ở tập ứng viên.
+  \item \textbf{Nhánh theo phiên chạm trần với các tín hiệu hiện có.} Gộp ALS, loại sự kiện, thời điểm và ý định phiên đưa \hit{} từ 0,345 lên 0,356. Sau mức này, nhóm đã thử thêm dữ liệu huấn luyện, cây lớn hơn, nhiều cây hơn, đặc trưng tách theo loại sự kiện ($+0{,}0008$, $p=0{,}08$) và mở rộng tập ứng viên; không thay đổi nào tăng quá $+0{,}001$.
+  Nguyên nhân chính là tập ứng viên: nó chỉ chứa 54,7\% sản phẩm kế tiếp, nên với 45\% truy vấn không bộ xếp hạng nào đoán đúng được. Mở rộng từ 30 lên 100 ứng viên mỗi nguồn nâng tỉ lệ này lên 65,9\% nhưng \hit{} chỉ tăng $+0{,}001$ ($p=0{,}094$), vì các sản phẩm đúng được thêm vào đều có tín hiệu yếu. Muốn vượt mức này cần một nguồn ứng viên khác về bản chất (mô hình chuỗi), không phải thêm dữ liệu. Bản gộp tín hiệu cũng chưa được đưa vào demo.
   \item \textbf{Mua kèm nghiêng về sản phẩm thay thế.} 98,3\% gợi ý của FP-Growth cùng danh mục với sản phẩm truy vấn, trong khi ở giỏ thật tỉ lệ này là 66,6\%.
   \item \textbf{Dữ liệu sản phẩm.} Dữ liệu không có tên hay ảnh sản phẩm; demo hiển thị thương hiệu và danh mục.
 \end{itemize}
 
 \subsection{Hướng phát triển}
 Đa dạng hoá danh sách (MMR) và báo cáo đánh đổi độ chính xác -- độ phủ; đưa bản LightGBM gộp tín hiệu vào demo; thử mô hình chuỗi có khoảng thời gian (TiSASRec, Transformers4Rec) khi có GPU và mở rộng tập ứng viên của nhánh theo phiên;
-mở rộng nhánh theo phiên và mua kèm ra toàn bộ dữ liệu; thử nghiệm trực tuyến (A/B).
+mở rộng nhánh theo phiên và mua kèm ra toàn bộ dữ liệu bằng cách xử lý theo khối (đếm cặp theo từng khối rồi cộng lại, như đã làm cho co-visitation tách loại sự kiện); thử nghiệm trực tuyến (A/B).
 
 \addcontentsline{toc}{section}{Tài liệu tham khảo}
 \begin{thebibliography}{9}
