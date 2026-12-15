@@ -676,11 +676,11 @@
 \begin{frame}{Minh hoạ: khách và thành viên cũ}
   \begin{columns}[T]
     \column{0.49\textwidth}\centering
-      \includegraphics[width=\linewidth,trim=150 0 150 40,clip]{img/guest.jpg}\\[0.3em]
-      {\scriptsize Bấm Xem $\to$ phiên có thêm dữ liệu $\to$ gợi ý theo phiên (LightGBM) đổi ngay}
+      \includegraphics[width=\linewidth,trim=70 0 70 30,clip]{img/guest.jpg}\\[0.3em]
+      {\scriptsize Bấm Xem $\to$ gợi ý theo phiên (LightGBM) đổi ngay; giỏ hàng bên phải có “Mua kèm” (FP-Growth)}
     \column{0.49\textwidth}\centering
-      \includegraphics[width=\linewidth,trim=150 0 150 40,clip]{img/member.jpg}\\[0.3em]
-      {\scriptsize Nhãn tím: thứ hạng sản phẩm trong ALS / nội dung / xu hướng}
+      \includegraphics[width=\linewidth,trim=70 0 370 0,clip]{img/member.jpg}\\[0.3em]
+      {\scriptsize Nhãn tím: thứ hạng trong ALS / nội dung / xu hướng / nhắc lại / co-vis click\ra{}mua}
   \end{columns}
 \end{frame}
 
@@ -695,8 +695,8 @@
         \item Chế độ thuyết trình 7 bước.
       \end{itemize}
     \column{0.56\textwidth}\centering
-      \includegraphics[width=0.94\linewidth,trim=150 270 150 40,clip]{img/eval.jpg}\\[0.4em]
-      \includegraphics[width=0.94\linewidth,trim=150 520 150 90,clip]{img/presenter.jpg}
+      \includegraphics[width=0.94\linewidth,trim=70 250 70 30,clip]{img/eval.jpg}\\[0.4em]
+      \includegraphics[width=0.94\linewidth,trim=70 400 70 225,clip]{img/presenter.jpg}
   \end{columns}
 \end{frame}
 
@@ -742,6 +742,21 @@
     \item Chạy nhánh phiên và mua kèm trên toàn bộ tháng 11.
     \item Online A/B test nếu có điều kiện.
   \end{itemize}
+\end{frame}
+
+\begin{frame}{Phân công công việc}
+  \small\renewcommand{\arraystretch}{1.3}
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.24\textwidth}>{\raggedright\arraybackslash}p{0.72\textwidth}@{}}
+    \toprule
+    \textbf{Thành viên} & \textbf{Công việc}\\
+    \midrule
+    Nguyễn Minh Khôi\newline{\scriptsize 20235123} & Xử lý dữ liệu và chạy toàn bộ tháng 11; nhánh theo phiên (co-visitation, Item2Vec, LightGBM); mô-đun nhắc lại, co-vis tách loại sự kiện; kiểm định bootstrap.\\
+    Phạm Hoàng Thái Dương\newline{\scriptsize 20235061} & Làm sạch và phân tích dữ liệu; ALS; gợi ý theo nội dung; bộ định tuyến và kết hợp thứ hạng; demo Streamlit.\\
+    Trần Đức Toàn\newline{\scriptsize 20235232} & Khảo sát phương pháp liên quan; giao thức đánh giá; mua kèm (FP-Growth); nhóm chưa có lịch sử; tổng hợp báo cáo, slide, kịch bản.\\
+    \midrule
+    Cả nhóm & Thống nhất bài toán, cách chia dữ liệu; đọc chéo kết quả; chuẩn bị thuyết trình.\\
+    \bottomrule
+  \end{tabular}
 \end{frame}
 
 \begin{frame}[plain]

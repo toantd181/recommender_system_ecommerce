@@ -650,6 +650,45 @@ Chỉ khai thác luật từ tháng 11 cho 0,308: tháng 10 thêm luật nhưng 
 
 
 % ====================================================================================================
+\section{Bản trình diễn (demo)}\label{sec:demo}
+Nhóm xây dựng một cửa hàng mô phỏng bằng Streamlit (\code{app.py}) chạy toàn bộ hệ thống gợi ý trên mẫu 5\%. Các mô hình được huấn luyện trước bằng \code{src/build\_artifacts.py} và lưu thành tệp. Trọng số và cách định tuyến lấy từ kết quả chọn trên tuần xác thực, nên demo chạy đúng cấu hình đã đánh giá ở Mục~\ref{sec:res-users}. Mỗi lần gợi ý mất khoảng 3--100\,ms.
+
+Giao diện có ba vai người dùng, ứng với ba nhánh của hệ thống:
+\begin{itemize}
+  \item \textbf{Khách vãng lai} (Hình~\ref{fig:demo-guest}): mỗi lần bấm ``Xem'' được thêm vào phiên, và hàng ``Gợi ý cho phiên hiện tại'' (LightGBM xếp hạng lại) cập nhật ngay. Sản phẩm đã xem được tách sang hàng ``Xem lại''. Khi thêm vào giỏ, khung bên phải hiện gợi ý mua kèm từ luật FP-Growth.
+  \item \textbf{Thành viên mới} (Hình~\ref{fig:demo-members}, trái): khách bấm ``Đăng ký'' thì hồ sơ được dựng từ các sản phẩm vừa xem, hoặc từ danh mục yêu thích, và gợi ý theo nội dung.
+  \item \textbf{Thành viên cũ} (Hình~\ref{fig:demo-members}, phải): bộ định tuyến xếp người dùng vào nhóm theo số tương tác rồi kết hợp ALS, nội dung, xu hướng, mô-đun nhắc lại và co-visitation tách loại sự kiện. Nhãn tím trên mỗi thẻ cho biết sản phẩm đứng thứ mấy trong từng mô hình thành phần.
+\end{itemize}
+Khung ``Hệ thống đã làm gì'' giải thích từng bước: người dùng thuộc nhóm nào, đi theo nhánh nào, dùng mô-đun nào, ứng viên đến từ đâu và mất bao lâu. Trang ``Đánh giá'' (Hình~\ref{fig:demo-eval}) tóm tắt kết quả ngoại tuyến kèm khoảng tin cậy. Chế độ ``Thuyết trình'' dẫn qua bảy tình huống mẫu kèm ý chính cần nói.
+
+\begin{figure}[htbp]
+\centering
+\begin{minipage}[t]{0.49\textwidth}\centering
+\includegraphics[width=\linewidth]{images/demo_guest_session.jpg}\\[-0.2em]{\small (a) Gợi ý theo phiên}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}\centering
+\includegraphics[width=\linewidth]{images/demo_guest_cart.jpg}\\[-0.2em]{\small (b) Giỏ hàng và gợi ý mua kèm}
+\end{minipage}
+\caption{Demo, vai khách vãng lai: phiên gồm hai lượt xem điện thoại; khung ``Hệ thống đã làm gì'' ghi nhánh và mô-đun được dùng.}\label{fig:demo-guest}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\begin{minipage}[t]{0.49\textwidth}\centering
+\includegraphics[width=\linewidth]{images/demo_new_member.jpg}\\[-0.2em]{\small (a) Thành viên mới: gợi ý theo nội dung}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}\centering
+\includegraphics[width=\linewidth]{images/demo_old_member.jpg}\\[-0.2em]{\small (b) Thành viên cũ: bộ định tuyến}
+\end{minipage}
+\caption{Demo, vai thành viên. Bên phải là người dùng có 25 tương tác (nhóm nhiều lịch sử): nhãn tím ghi thứ hạng của sản phẩm trong ALS, nội dung, xu hướng, nhắc lại và co-visitation click\ra{}mua.}\label{fig:demo-members}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{images/demo_evaluation.jpg}
+\caption{Trang ``Đánh giá'' của demo: kết quả ngoại tuyến của từng nhánh so với đối chứng mạnh nhất, kèm khoảng tin cậy 95\%.}\label{fig:demo-eval}
+\end{figure}
+
 \section{Kết luận và nhược điểm}\label{sec:limits}
 \subsection{Kết luận}
 Nhóm xây dựng và đánh giá một hệ gợi ý lai cho sàn thương mại điện tử, trong đó bộ định tuyến chọn mô-đun theo lượng lịch sử của người dùng.
@@ -678,6 +717,30 @@ Nhóm xây dựng và đánh giá một hệ gợi ý lai cho sàn thương mạ
 \subsection{Hướng phát triển}
 Đa dạng hoá danh sách (MMR) và báo cáo đánh đổi độ chính xác -- độ phủ; đưa bản LightGBM gộp tín hiệu vào demo; thử mô hình chuỗi có khoảng thời gian (TiSASRec, Transformers4Rec) khi có GPU và mở rộng tập ứng viên của nhánh theo phiên;
 mở rộng nhánh theo phiên và mua kèm ra toàn bộ dữ liệu bằng cách xử lý theo khối (đếm cặp theo từng khối rồi cộng lại, như đã làm cho co-visitation tách loại sự kiện); thử nghiệm trực tuyến (A/B).
+
+
+\section{Phân công công việc}\label{sec:team}
+Công việc được chia theo các phần của hệ thống, mỗi thành viên phụ trách trọn một phần từ cài đặt, thực nghiệm đến viết báo cáo cho phần đó.
+
+\begin{table}[htbp]
+\centering\small
+\renewcommand{\arraystretch}{1.25}
+\caption{Phân công công việc.}\label{tab:team}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.22\textwidth}>{\raggedright\arraybackslash}p{0.74\textwidth}@{}}
+\toprule
+\textbf{Thành viên} & \textbf{Công việc}\\
+\midrule
+Nguyễn Minh Khôi\newline 20235123 &
+Xử lý dữ liệu (đọc, nén, lấy mẫu, chia theo thời gian) và quy trình chạy toàn bộ tháng 11 trên máy 14\,GB RAM; nhánh theo phiên (co-visitation, Item2Vec, LightGBM xếp hạng lại); mô-đun nhắc lại và co-visitation tách theo loại sự kiện; kiểm định bootstrap ghép cặp.\\
+Phạm Hoàng Thái Dương\newline 20235061 &
+Làm sạch và phân tích khám phá dữ liệu; ALS cho phản hồi ngầm và tinh chỉnh siêu tham số; gợi ý theo nội dung; bộ định tuyến và kết hợp thứ hạng; xây dựng demo Streamlit (giao diện, tích hợp mô hình, trang Đánh giá).\\
+Trần Đức Toàn\newline 20235232 &
+Khảo sát các phương pháp liên quan và tài liệu tham khảo; thiết kế giao thức đánh giá (độ đo, giao thức ``chỉ sản phẩm mới''); gợi ý mua kèm bằng FP-Growth; nhóm người dùng chưa có lịch sử; tổng hợp báo cáo, slide và kịch bản thuyết trình.\\
+\midrule
+Cả nhóm & Thống nhất bài toán và cách chia dữ liệu, đọc chéo kết quả và báo cáo, chuẩn bị thuyết trình.\\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \addcontentsline{toc}{section}{Tài liệu tham khảo}
 \begin{thebibliography}{9}

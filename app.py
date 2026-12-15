@@ -793,6 +793,9 @@ def shop():
     if st.query_params.get("present") and not ss.get("present_started"):  # ?present=1 opens on the first step
         ss.present_started = True
         present_go(0)
+    if st.query_params.get("scene") and not ss.get("scene_started"):  # ?scene=N opens the state of step N, no card
+        ss.scene_started = True
+        _talk()[int(st.query_params["scene"]) - 1][3]()
     show_flash()
     with st.sidebar:
         st.header("Cài đặt")
