@@ -23,6 +23,7 @@ from item2vec import CoVisitation, CoVisitThenItem2Vec, Item2Vec
 from ltr_session import SessionLTR, fit_ranker, item_table
 from router import HybridRouter, RankFusion
 from timetype import RepeatModel
+from typed_covis import TypedCoVisit
 
 DEFAULT_CHOSEN = {
     "data_users": "nov", "data_session": "nov", "data_fbt": "nov",
@@ -52,6 +53,9 @@ def main() -> None:
     ap.add_argument("--timetype", default="results/timetype_full_chosen.json",
                     help="weights of the repeat module (event type + time) per group, from run_timetype.py; "
                          "skipped when the file does not exist")
+    ap.add_argument("--typed", default="results/typed_covis_full.json",
+                    help="weights of the event-type co-visitation member (click->buy, new products) per group, "
+                         "from run_typed_covis.py; skipped when the file does not exist")
     ap.add_argument("--out-dir", default="artifacts")
     ap.add_argument("--min-product-events", type=int, default=20, help="catalog shown in the demo pickers")
     ap.add_argument("--no-ltr", action="store_true", help="skip the session re-ranker (faster build)")
@@ -120,10 +124,23 @@ def main() -> None:
         for g, wr in repeat_weights.items():  # same nesting as src/run_timetype.py: [base module, repeat]
             mods[g] = RankFusion([mods[g], repeat], [1.0, wr])
         print(f"repeat module weights: {repeat_weights}")
+    typed_weights = {}
+    if Path(args.typed).exists():  # OTTO-style click->buy co-visitation: only products the user has not touched
+        typed = fit("typed_covis", TypedCoVisit(query_days=31, last_n=40, w_b2b=0), df_users)
+        typed_weights = {g: float(w) for g, (member, w) in json.loads(Path(args.typed).read_text())["chosen"].items()
+                         if member == "typed" and w}
+        for g, wt in typed_weights.items():  # same as src/run_typed_covis.py: [base module, repeat, typed]
+            fu = mods[g]
+            if isinstance(fu, RankFusion) and g in repeat_weights:
+                mods[g] = RankFusion(fu.models + [typed], list(fu.weights) + [wt])
+            else:
+                mods[g] = RankFusion([fu, typed], [1.0, wt])
+        print(f"typed co-visitation weights: {typed_weights}")
     router = HybridRouter(mods)
     router.fit(df_users)
     artifacts["router"], artifacts["routing"] = router, routing
     artifacts["repeat_weights"] = repeat_weights
+    artifacts["typed_weights"] = typed_weights
     fbt = FrequentlyBoughtTogether(min_count=chosen["fbt_min_count"])
     fbt.same_cat_first = chosen["fbt_same_cat_first"]
     fit("fbt", fbt, df_fbt)

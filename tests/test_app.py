@@ -65,8 +65,9 @@ def test_evaluation_page():
     at.run()
     assert not at.exception
     # 4 headline numbers, plus optional sections depending on which results were summarised:
-    # new products only (4), users with no history (3), repeat module / event type + time (3)
-    assert len(at.metric) in {4 + a + b + c for a in (0, 4) for b in (0, 3) for c in (0, 3)}
+    # new products only (4), users with no history (3), repeat module / event type + time (3),
+    # event-type co-visitation (3)
+    assert len(at.metric) in {4 + a + b + c + d for a in (0, 4) for b in (0, 3) for c in (0, 3) for d in (0, 3)}
 
 
 def test_presenter_mode():

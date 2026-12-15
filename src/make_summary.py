@@ -51,6 +51,11 @@ def main() -> None:
         summary["unseen"] = json.loads((R / "unseen.json").read_text())
     if (R / "timetype_full.json").exists():  # repeat module: event type + time (src/run_timetype.py, full month)
         summary["timetype"] = json.loads((R / "timetype_full.json").read_text())
+    if (R / "typed_covis_full.json").exists():  # event-type co-visitation, click->buy (src/run_typed_covis.py, full month)
+        summary["typed_covis"] = json.loads((R / "typed_covis_full.json").read_text())
+        if (R / "full_users.json").exists():  # its full-month baseline for the demo's headline tile
+            full = json.loads((R / "full_users.json").read_text())
+            summary["typed_covis"]["popular_by_category"] = full["test"]["all"]["PopularByCategory"]["hit@10"]
     if (R / "visitor_type.json").exists():  # guest module on first visits vs returning (src/run_visitor_type.py)
         summary["visitor_type"] = json.loads((R / "visitor_type.json").read_text())
     (R / "summary.json").write_text(json.dumps(summary, indent=1, ensure_ascii=False))

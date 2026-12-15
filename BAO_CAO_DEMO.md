@@ -180,6 +180,8 @@ Mẫu 5% (`results/timetype.*`, `timetype_grid.*`, `timetype_selnew.*`): +0,052 
 "chỉ sản phẩm mới" cho +0,002 (p = 0,074), không có ý nghĩa. Mức tăng nằm ở bài toán "đoán sản phẩm quay lại", không ở khám phá
 sản phẩm mới. **Demo dùng mô-đun này** cho nhóm ít và nhiều lịch sử: `src/build_artifacts.py` đọc trọng số từ `results/timetype_full_chosen.json` (`--timetype`), ghép `RankFusion([module nền, RepeatModel], [1, w])` đúng như lúc đánh giá; pipeline "Hệ thống đã làm gì" ghi thêm "nhắc lại theo loại sự kiện và thời gian" và trang Đánh giá có mục "Dùng loại sự kiện và thời điểm" (đọc `results/timetype_full.json` qua `make_summary.py`). Trong demo, công tắc "Ẩn sản phẩm đã mua" mặc định bật nên các sản phẩm đã mua mà mô-đun đẩy lên đầu sẽ bị ẩn. Artifacts dựng bằng Python 3.12 (gensim chưa có cho 3.14).
 
+**Co-visitation tách theo loại sự kiện** (`src/typed_covis.py`, kiểu lời giải OTTO) cũng đã vào demo: `build_artifacts.py` đọc trọng số từ `results/typed_covis_full.json` (`--typed`; ít lịch sử 1, nhiều lịch sử 2) và ghép `RankFusion([module nền, RepeatModel, TypedCoVisit], [1, w_r, w_t])` đúng như `run_typed_covis.py`. Mô-đun chỉ trả về sản phẩm người dùng chưa tương tác; trên thẻ có nhãn tím “Co-vis click→mua #hạng”. Trang Đánh giá có mục "Co-visitation tách theo loại sự kiện" và ô Thành viên hiển thị kết quả cả tháng 11 của cấu hình đang chạy (HitRate@10 0,324 so với 0,188 của phổ biến theo danh mục; chỉ sản phẩm mới 0,175 → 0,189).
+
 ### 6.2 Nhóm chưa có lịch sử: thịnh hành → gợi ý theo phiên
 
 Bộ định tuyến chỉ nhìn lịch sử trước tuần test nên **34%** người dùng test (chưa có lịch sử) luôn nhận danh sách thịnh hành,

@@ -69,7 +69,8 @@ RANK = {"view": 1, "cart": 2, "purchase": 3}
 ENGINE_NAME = {"ltr": "LightGBM re-ranker", "hybrid": "Co-visitation → Item2Vec", "covisit": "Co-visitation", "item2vec": "Item2Vec"}
 MODULE_NAME = {"PopularRecent": "Thịnh hành 7 ngày", "PopularByCategory": "Phổ biến theo danh mục", "ALS": "ALS",
                "ContentBased": "Content-based"}
-SOURCE_NAME = {"ALSRecommender": "ALS", "ContentBased": "Content", "PopularRecent": "Thịnh hành", "RepeatModel": "Nhắc lại"}
+SOURCE_NAME = {"ALSRecommender": "ALS", "ContentBased": "Content", "PopularRecent": "Thịnh hành", "RepeatModel": "Nhắc lại",
+               "TypedCoVisit": "Co-vis click→mua"}
 REASON_BADGE = {"Bạn đã xem trước đó": ("Xem lại", "gray"),
                 "Người xem sản phẩm này cũng xem": ("Người xem cùng cũng xem", "green"),
                 "Vì bạn đang xem sản phẩm tương tự": ("Tương tự (Item2Vec)", "blue"),
@@ -89,9 +90,14 @@ def module_name(key: str) -> str:
 
 
 def live_module_name(group: str) -> str:
-    """Module the demo runs for a group: the routing's choice, plus the repeat module (event type + time) if built in."""
+    """Module the demo runs for a group: the routing's choice, plus the repeat module (event type + time) and the
+    click->buy co-visitation (new products) if built in."""
     name = module_name(A["routing"][group])
-    return name + " + nhắc lại theo loại sự kiện và thời gian" if group in A.get("repeat_weights", {}) else name
+    if group in A.get("repeat_weights", {}):
+        name += " + nhắc lại theo loại sự kiện và thời gian"
+    if group in A.get("typed_weights", {}):
+        name += " + co-visitation click→mua (sản phẩm mới)"
+    return name
 
 
 def leaves(m) -> list:
@@ -336,6 +342,7 @@ def _talk():
     """(title, where to look, talking points, state preset) for each step of the scripted demo."""
     u = SUMMARY.get("unseen", {}) if SUMMARY else {}
     rn = (SUMMARY or {}).get("router_new", {})
+    tc = (SUMMARY or {}).get("typed_covis", {})
     light = light_users_by_info()
     return [
         ("Khách mới vào, chưa xem gì", "Khung “Cách hệ thống quyết định” và hàng Đang thịnh hành",
@@ -368,7 +375,11 @@ def _talk():
           (f"Router HitRate@10 {rn['test']['all']['Router (mới)']['hit@10'][0]:.3f}" if rn else
            f"Router HitRate@10 {_num(('router', 'ci', 'Router', 'hit@10'))}")
           + f" so với phổ biến theo danh mục {_num(('router', 'ci', 'PopularByCategory', 'hit@10'))}.",
-          "Nhãn trên thẻ cho biết sản phẩm đứng thứ mấy trong từng mô hình thành phần."],
+          "Nhãn trên thẻ cho biết sản phẩm đứng thứ mấy trong từng mô hình thành phần."]
+         + ([f"Cả tháng 11: thêm nhắc lại và co-vis click→mua đạt {tc['test']['all']['Router (time+type) + typed co-vis']['hit@10'][0]:.3f}; "
+             f"nhãn “Co-vis click→mua” chỉ gắn cho sản phẩm người dùng chưa từng tương tác (sản phẩm mới: "
+             f"{tc['test']['new']['Router (time+type)']['hit@10'][0]:.3f} → {tc['test']['new']['Router (time+type) + typed co-vis']['hit@10'][0]:.3f})."]
+            if tc else []),
          lambda: _go_member(EX_USERS[0])),
         ("Thành viên ít lịch sử", "Khung định tuyến: nhóm ít lịch sử",
          ["1–4 tương tác: hồ sơ mỏng; chọn lại trên validation theo giao thức chỉ sản phẩm mới.",
@@ -700,7 +711,7 @@ def member_home(k: int, engine: str):
         shelf(items, "m")
         both = sum(all(p in r for r in ranks.values()) for p in recs) if ranks else 0
         parts = [f"{name}: {sum(p in r for p in recs)}" for name, r in ranks.items()]
-        every = {2: "cả hai", 3: "cả ba"}.get(len(ranks), "tất cả")
+        every = {2: "cả hai", 3: "cả ba", 4: "cả bốn", 5: "cả năm"}.get(len(ranks), "tất cả")
         steps = [("Ứng viên", " · ".join(parts + [f"{every}: {both}"]) if ranks else f"{len(recs)} sản phẩm")]
     with holder.container():
         explain([("Người dùng", f"#{uid} · {n_hist} tương tác" if uid != UNSEEN_ID else "Tài khoản mới · 0 tương tác"),
@@ -996,6 +1007,31 @@ def timetype_section(t: dict):
         "- Mức tăng là do dự đoán đúng sản phẩm người dùng sẽ quay lại; nó **không** giúp khám phá sản phẩm mới.")
 
 
+def typed_covis_section(t: dict):
+    """Event-type co-visitation (src/typed_covis.py, run on the full month): click -> cart/purchase pairs, new products only."""
+    a, n = t["test"]["all"], t["test"]["new"]
+    base, new_ = "Router (time+type)", "Router (time+type) + typed co-vis"
+    da, dn = a["delta:hit@10"], n["delta:hit@10"]
+    section("Co-visitation tách theo loại sự kiện", "khám phá sản phẩm mới, cả tháng 11",
+            "Đếm cặp (A, B) khi cùng một người dùng tương tác A rồi thêm giỏ / mua B trong 24 giờ (kiểu lời giải OTTO); "
+            "truy vấn từ các sản phẩm 31 ngày gần nhất, trọng số theo loại sự kiện × độ mới; bỏ sản phẩm đã tương tác. "
+            f"Thêm vào hợp nhất thứ hạng với trọng số {t['chosen']['light'][1]} (ít lịch sử) và {t['chosen']['heavy'][1]} (nhiều lịch sử), "
+            "chọn trên validation.")
+    cols = st.columns(3)
+    cols[0].metric("Chỉ sản phẩm mới (HitRate@10)", f"{n[new_]['hit@10'][0]:.3f}",
+                   f"{dn[0]:+.3f} so với {n[base]['hit@10'][0]:.3f} · p<0,001" if dn[3] < 0.001 else f"{dn[0]:+.3f} · p={dn[3]:.3f}",
+                   border=True)
+    cols[1].metric("Giao thức tiêu chuẩn", f"{a[new_]['hit@10'][0]:.3f}",
+                   f"{da[0]:+.3f} so với {a[base]['hit@10'][0]:.3f} · CI {da[1]:+.3f} … {da[2]:+.3f}", border=True)
+    cols[2].metric("Chỉ co-vis tách loại", f"{n['Typed co-vis only']['hit@10'][0]:.3f}",
+                   "sản phẩm mới, đứng một mình", delta_color="off", delta_arrow="off", border=True)
+    st.markdown(
+        f"- Sản phẩm mới, nhiều lịch sử: {n[base]['groups_hit@10']['heavy']:.3f} → **{n[new_]['groups_hit@10']['heavy']:.3f}**; "
+        f"ít lịch sử: {n[base]['groups_hit@10']['light']:.3f} → **{n[new_]['groups_hit@10']['light']:.3f}**.\n"
+        "- Bổ sung đúng phần mô-đun nhắc lại không làm được: nhắc lại xếp lại sản phẩm cũ, co-vis click→mua chỉ đưa sản phẩm mới.\n"
+        "- Ma trận mua→mua (14 ngày) kém hơn trên validation nên không dùng; trong nhánh phiên, đặc trưng tách loại chỉ +0,0008 (không có ý nghĩa).")
+
+
 def evaluation():
     st.html(CSS)
     st.html("<div class='rs-brand'><div class='rs-logo'>📊</div><div><div class='rs-name'>Đánh giá offline</div>"
@@ -1010,7 +1046,8 @@ def evaluation():
     f_best = max(fbt, key=lambda x: fbt[x][0])
     s_base = next(iter(sess))  # first row = the chosen single-model baseline
     f_base = "popular_same_cat" if "popular_same_cat" in fbt else min(fbt, key=lambda x: fbt[x][0])
-    st.caption(f"Tuần test {SUMMARY['test_window']} · mẫu 5% người dùng · tham số chọn trên tuần validation, test chạy "
+    st.caption(f"Tuần test {SUMMARY['test_window']} · mẫu 5% người dùng (riêng ô Thành viên và các mục nhắc lại, "
+               "co-visitation tách loại: cả tháng 11) · tham số chọn trên tuần validation, test chạy "
                "đúng một lần · khoảng tin cậy 95% bootstrap.")
 
     r, b = ci["Router"]["hit@10"][0], ci["PopularByCategory"]["hit@10"][0]
@@ -1018,7 +1055,12 @@ def evaluation():
     def kpi(col, title, v, base, base_name):
         col.metric(title, f"{v:.3f}", f"+{v - base:.3f} ({v / base - 1:+.0%}) vs baseline", border=True,
                    help=f"Baseline: {base_name} = {base:.3f} (HitRate@10)")
-    if LIVE_NEW:  # the tile shows the router the demo actually runs (same users and protocol as the table)
+    tc = SUMMARY.get("typed_covis", {})
+    if A.get("typed_weights") and "popular_by_category" in tc:  # demo runs router + repeat + typed co-vis: full-month result
+        kpi(k1, "Thành viên · cấu hình đang chạy (cả tháng 11)",
+            tc["test"]["all"]["Router (time+type) + typed co-vis"]["hit@10"][0], tc["popular_by_category"][0],
+            "phổ biến theo danh mục, cả tháng 11")
+    elif LIVE_NEW:  # the tile shows the router the demo actually runs (same users and protocol as the table)
         r = SUMMARY["router_new"]["test"]["all"]["Router (mới)"]["hit@10"][0]
         kpi(k1, "Thành viên · Router (đang chạy)", r, b, "phổ biến theo danh mục")
     else:
@@ -1077,6 +1119,8 @@ def evaluation():
         unseen_section(SUMMARY["unseen"])
     if "timetype" in SUMMARY:
         timetype_section(SUMMARY["timetype"])
+    if "typed_covis" in SUMMARY:
+        typed_covis_section(SUMMARY["typed_covis"])
 
     c3, c4 = st.columns(2, gap="large")
     with c3:
