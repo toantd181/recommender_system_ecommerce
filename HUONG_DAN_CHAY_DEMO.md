@@ -79,7 +79,10 @@ Lần mở đầu tiên phải chờ vài giây để nạp `models.pkl`; sau đ
 Chọn vai ở đầu trang Cửa hàng:
 
 - **Khách vãng lai.** Bấm **Xem** trên một thẻ để ghi lượt xem vào phiên, các kệ gợi ý xếp lại ngay theo phiên
-  (mặc định LightGBM re-ranker). Bấm 🛒 để thêm vào giỏ; cột giỏ hàng bên phải hiện gợi ý **Mua kèm** (FP-Growth).
+  (mặc định LightGBM re-ranker). Bấm 🛒 để thêm vào giỏ; cột giỏ hàng bên phải hiện gợi ý **Mua kèm** (FP-Growth)
+  và nút **Mua ngay** (mô phỏng thanh toán, giỏ được làm trống).
+- Nút **Xoá phiên + giỏ** ở góc trên bên phải xoá các sản phẩm đã xem và giỏ hàng nhưng giữ nguyên vai, nên dùng khi
+  chuyển giữa các vai người dùng để mỗi vai bắt đầu từ trạng thái sạch.
 - **Đăng ký thành viên với phiên này.** Khách trở thành *thành viên mới*, hồ sơ content-based dựng từ các sản phẩm vừa xem.
 - **Thành viên cũ.** Chọn tài khoản nhiều / ít / chưa có lịch sử. Bộ định tuyến chọn mô-đun theo nhóm; nhãn tím trên
   thẻ là thứ hạng của sản phẩm trong từng mô hình thành phần (ALS, nội dung, thịnh hành, nhắc lại, co-vis click→mua).

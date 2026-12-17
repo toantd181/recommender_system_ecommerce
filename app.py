@@ -318,6 +318,20 @@ def sign_out():
     ss.from_guest = 0
 
 
+def reset_visit():
+    """Empty the session and the cart: a clean start when switching between personas in the demo."""
+    ss.trail, ss.cart, ss.qv, ss.last_order = [], [], None, None
+    ss.flash = "Đã xoá phiên xem và giỏ hàng"
+
+
+def checkout():
+    """Simulated purchase: the cart becomes an order and is emptied."""
+    if ss.cart:
+        ss.last_order = (len(ss.cart), sum(meta(p)["price"] for p in ss.cart))
+        ss.flash = f"Đã đặt mua {len(ss.cart)} sản phẩm · {money(ss.last_order[1])}"
+        ss.cart = []
+
+
 # ---------------------------------------------------------------- presenter mode
 def _num(path, fmt="{:.3f}", default="–"):
     """A figure from results/summary.json for the talking points ('–' when it is missing)."""
@@ -731,12 +745,18 @@ def cart_panel(k: int):
         st.markdown(f"**🛒 Giỏ hàng** · {len(cart)} sản phẩm" + (f" · **{money(total)}**" if cart else ""))
         for p in cart:
             mini_row(p, [], "cart", action="remove")
+        if cart:
+            st.button("Mua ngay", icon=":material/shopping_bag:", type="primary", on_click=checkout, key="checkout",
+                      width="stretch", help="Mô phỏng thanh toán: giỏ hàng được đặt mua rồi làm trống.")
         with st.container(horizontal=True, gap="small"):
             st.button("Giỏ mẫu", icon=":material/auto_awesome:", type="tertiary", on_click=set_state,
                       args=("cart", list(EX_CART)))
             st.button("Xoá giỏ", icon=":material/delete:", type="tertiary", on_click=set_state, args=("cart", []),
                       disabled=not cart)
         if not cart:
+            if ss.get("last_order"):
+                n, total = ss.last_order
+                st.success(f"Đã đặt mua {n} sản phẩm · {money(total)}", icon=":material/check_circle:")
             st.caption("Giỏ trống. Thêm sản phẩm bằng nút 🛒 trên thẻ, hoặc bấm **Giỏ mẫu**.")
             return
         st.markdown("**Mua kèm** :gray-badge[FP-Growth]")
@@ -779,7 +799,7 @@ def quick_view(k: int):
         if rules:
             st.caption("Chỉ gồm luật khai phá từ các giỏ hàng thật.")
             for p, conf in rules[:6]:
-                mini_row(p, [(f"{conf:.0%} khách mua sản phẩm này cũng mua", "green")], f"qf{pid}", action="cart")
+                mini_row(p, [(f"{conf:.0%} khách mua sản phẩm này cũng mua", "green")], f"qf{pid}", action="view")
         else:
             st.caption("Sản phẩm này chưa có luật mua cùng đủ mạnh.")
 
@@ -823,6 +843,8 @@ def shop():
                              format_func=PERSONA_LABEL.get)
         persona = ss.persona or GUEST
         st.space("stretch")
+        st.button("Xoá phiên + giỏ", icon=":material/restart_alt:", on_click=reset_visit, key="reset_visit",
+                  disabled=not (ss.trail or ss.cart), help="Xoá các sản phẩm đã xem và giỏ hàng; giữ nguyên vai người dùng.")
         if persona == GUEST:
             st.button("Đăng ký thành viên với phiên này", icon=":material/person_add:", type="primary", on_click=sign_up,
                       disabled=not ss.trail, help="Trở thành thành viên mới; hồ sơ được dựng từ các sản phẩm vừa xem.")
