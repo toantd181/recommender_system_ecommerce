@@ -223,8 +223,8 @@ CSS = """<style>
   background:linear-gradient(135deg,rgba(99,102,241,.9),rgba(236,72,153,.85))}
 .rs-name{font-size:21px;font-weight:700;letter-spacing:-.01em;line-height:1.15}
 .rs-sub{font-size:12.5px;opacity:.65}
-.rs-sec{display:flex;align-items:center;gap:8px;margin-top:.6rem}
-.rs-sec-t{font-size:19px;font-weight:700;letter-spacing:-.01em}
+.rs-sec{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:.6rem}
+.rs-sec-t{white-space:nowrap;font-size:19px;font-weight:700;letter-spacing:-.01em}
 .rs-pill{font-size:11.5px;padding:2px 9px;border-radius:999px;background:rgba(127,127,127,.14);opacity:.85}
 .rs-sec-c{font-size:13px;opacity:.68;margin-top:2px}
 .rs-tile{position:relative;height:58px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:27px}
@@ -1060,9 +1060,9 @@ def evaluation():
                    help=f"Baseline: {base_name} = {base:.3f} (HitRate@10)")
     tc = SUMMARY.get("typed_covis", {})
     if A.get("typed_weights") and "popular_by_category" in tc:  # demo runs router + repeat + typed co-vis: full-month result
-        kpi(k1, "Thành viên · cấu hình đang chạy (cả tháng 11)",
+        kpi(k1, "Thành viên · cả tháng 11",
             tc["test"]["all"]["Router (time+type) + typed co-vis"]["hit@10"][0], tc["popular_by_category"][0],
-            "phổ biến theo danh mục, cả tháng 11")
+            "phổ biến theo danh mục, cả tháng 11. Cấu hình đang chạy: router + nhắc lại + co-vis click→mua")
     elif LIVE_NEW:  # the tile shows the router the demo actually runs (same users and protocol as the table)
         r = SUMMARY["router_new"]["test"]["all"]["Router (mới)"]["hit@10"][0]
         kpi(k1, "Thành viên · Router (đang chạy)", r, b, "phổ biến theo danh mục")
